@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "module": "NodeNext", "moduleResolution": "NodeNext" },
+  "include": ["supabase/seed/**/*.ts", "kb/**/*.ts"]
+}

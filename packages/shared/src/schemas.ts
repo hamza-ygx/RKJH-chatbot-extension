@@ -1,0 +1,175 @@
+import { z } from "zod";
+import { MAX_DOCUMENT_BYTES } from "./safety";
+
+export const ModeSchema = z.enum(["chat", "risk", "docreview", "draft"]);
+
+export const ReadScreenInput = z.object({
+  scope: z.enum(["viewport", "page"]).default("viewport"),
+  include_screenshot: z.boolean().default(true),
+});
+
+export const ScrollPageInput = z.object({
+  direction: z.enum(["up", "down", "top", "bottom"]).optional(),
+  ref: z.string().max(32).optional().describe("Scrolla detta element i vy (valfritt)"),
+});
+
+export const ReadDocumentInput = z.object({
+  ref: z.string().max(32),
+});
+
+export const FillFieldInput = z.object({
+  ref: z.string().max(32),
+  text: z.string().max(20000),
+  mode: z.enum(["replace", "append"]).default("replace"),
+  reason: z.string().max(2000).describe("Kort motivering som visas för användaren"),
+});
+
+export const KbSourceSchema = z.enum(["isa", "isa_lce", "law", "bfn", "firm"]);
+
+export const SearchKnowledgeInput = z.object({
+  query: z.string().min(1).max(1000),
+  sources: z.array(KbSourceSchema).optional(),
+  k: z.number().int().min(1).max(12).default(6),
+});
+
+type ToolSpec = { name: string; description: string; schema: z.ZodObject };
+
+export const TOOL_SPECS: readonly ToolSpec[] = [
+  {
+    name: "read_screen",
+    description:
+      "Hämtar skärmdump och strukturerad sidtext från aktiv Senseworks-flik. Använd innan du svarar om något som visas.",
+    schema: ReadScreenInput,
+  },
+  {
+    name: "scroll_page",
+    description: "Scrollar sidan för att se mer innehåll. Klickar aldrig.",
+    schema: ScrollPageInput,
+  },
+  {
+    name: "read_document",
+    description: "Läser ett underlag (PDF/bild) som länkas eller visas i Senseworks.",
+    schema: ReadDocumentInput,
+  },
+  {
+    name: "fill_field",
+    description:
+      "Föreslår text till ett redigerbart textfält. Kräver mänskligt godkännande innan texten skrivs in. Kan aldrig spara eller skicka.",
+    schema: FillFieldInput,
+  },
+  {
+    name: "search_knowledge",
+    description:
+      "Söker i byråns kunskapsbas: ISA, ISA för LCE, ABL, BFL, ÅRL, revisorslagen, K2/K3 och byråns metoddokument. Returnerar utdrag med källhänvisning.",
+    schema: SearchKnowledgeInput,
+  },
+];
+
+export type JsonSchemaObject = { type: "object"; properties?: Record<string, unknown>; required?: string[] };
+
+export function toolInputJsonSchema(schema: z.ZodObject): JsonSchemaObject {
+  const js = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
+  delete js.$schema;
+  delete js.additionalProperties;
+  return js as JsonSchemaObject;
+}
+
+export const TOOL_INPUT_SCHEMAS = {
+  read_screen: ReadScreenInput,
+  scroll_page: ScrollPageInput,
+  read_document: ReadDocumentInput,
+  fill_field: FillFieldInput,
+  search_knowledge: SearchKnowledgeInput,
+} as const;
+
+export const UploadRefSchema = z.object({
+  type: z.literal("upload"),
+  kind: z.enum(["image", "document"]),
+  path: z.string().min(1).max(512),
+  media_type: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"]),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  bytes: z.number().int().positive().max(MAX_DOCUMENT_BYTES),
+  filename: z.string().max(255).optional(),
+});
+
+export const ClientResultBlockSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), text: z.string().max(200_000) }),
+  UploadRefSchema,
+]);
+
+export const ClientToolResultSchema = z.object({
+  tool_use_id: z.string().min(1).max(128),
+  is_error: z.boolean().optional(),
+  content: z.array(ClientResultBlockSchema).max(4),
+  meta: z
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("screen"), url: z.string().max(4096), snapshot: z.unknown() }),
+      z.object({ kind: z.literal("document"), filename: z.string().max(255).optional() }),
+      z.object({ kind: z.literal("fill"), fillEventId: z.string().uuid().optional() }),
+    ])
+    .optional(),
+});
+
+export const ChatRequestSchema = z.object({
+  conversationId: z.string().uuid().optional(),
+  mode: ModeSchema,
+  useOpus: z.boolean().optional(),
+  senseworksUrl: z.string().max(4096).optional(),
+  input: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("user_text"), text: z.string().min(1).max(20_000) }),
+    z.object({ type: z.literal("tool_results"), results: z.array(ClientToolResultSchema).min(1).max(8) }),
+  ]),
+});
+export type ChatRequest = z.infer<typeof ChatRequestSchema>;
+export type ClientToolResult = z.infer<typeof ClientToolResultSchema>;
+
+export const UploadRequestSchema = z.object({
+  conversationId: z.string().uuid(),
+  kind: z.enum(["image", "document"]),
+  media_type: UploadRefSchema.shape.media_type,
+  bytes: z.number().int().positive().max(MAX_DOCUMENT_BYTES),
+});
+
+export const FillEventSchema = z.object({
+  conversationId: z.string().uuid(),
+  toolUseId: z.string().max(128).optional(),
+  url: z.string().max(4096),
+  fieldLabel: z.string().max(1000).optional(),
+  fieldSection: z.string().max(1000).optional(),
+  beforeValue: z.string().max(200_000).optional(),
+  proposedValue: z.string().max(200_000).optional(),
+  decision: z.enum(["approved", "rejected", "blocked", "timeout"]),
+  decisionComment: z.string().max(2000).optional(),
+  decidedAt: z.string().datetime().optional(),
+});
+
+export const FillUndoSchema = z.object({
+  fillEventId: z.string().uuid(),
+});
+
+export const KbUploadRequestSchema = z.object({
+  path: z.string().min(1).max(512),
+  source: KbSourceSchema,
+  title: z.string().min(1).max(300),
+  citationPrefix: z.string().min(1).max(100),
+  version: z.string().max(50).optional(),
+  effectiveFrom: z.string().date().optional(),
+  licensed: z.literal(true),
+});
+
+export const KbUploadUrlRequestSchema = z.object({
+  filename: z.string().min(1).max(255),
+  media_type: z.enum([
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "text/markdown",
+    "text/plain",
+  ]),
+  bytes: z.number().int().positive().max(50 * 1024 * 1024),
+});
+
+export const AdminUserPatchSchema = z.object({
+  userId: z.string().uuid(),
+  active: z.boolean().optional(),
+  dailyTokenCap: z.number().int().min(0).max(100_000_000).optional(),
+});

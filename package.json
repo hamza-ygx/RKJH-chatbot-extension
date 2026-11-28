@@ -1,0 +1,33 @@
+{
+  "name": "rkjh-chatbot",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "dev:extension": "pnpm --filter @rkjh/extension dev",
+    "build:extension": "pnpm --filter @rkjh/extension build",
+    "zip:extension": "pnpm --filter @rkjh/extension zip",
+    "seed:users": "tsx supabase/seed/create-users.ts",
+    "kb:law": "tsx kb/ingest-law.ts",
+    "kb:files": "tsx kb/ingest-files.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@supabase/supabase-js": "2.119.2",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "mammoth": "1.13.0",
+    "pdf-parse": "2.4.5",
+    "prettier": "3.10.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "zod": "4.6.7"
+  }
+}
