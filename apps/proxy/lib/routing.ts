@@ -6,8 +6,6 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 export const ALLOWED_MODELS = ["claude-sonnet-5-5", "claude-opus-5-5"] as const;
 export type AllowedModel = (typeof ALLOWED_MODELS)[number];
 
-// max_tokens includes adaptive thinking tokens on these models, so the values
-// are higher than the spec's text-only budgets (see docs/deviations.md).
 const MODE_CONFIG: Record<Mode, { heavy: boolean; maxTokens: number; effort: Effort }> = {
   chat: { heavy: false, maxTokens: 8192, effort: "low" },
   draft: { heavy: false, maxTokens: 12288, effort: "medium" },

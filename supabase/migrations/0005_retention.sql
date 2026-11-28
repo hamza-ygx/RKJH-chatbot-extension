@@ -1,6 +1,3 @@
--- Retention. Storage objects are deleted by the proxy cron (/api/cron/retention)
--- through the Storage API, which then calls these functions.
-
 create or replace function public.retention_media_candidates(p_media_days integer, p_limit integer default 500)
 returns table (kind text, id uuid, bucket text, storage_path text)
 language sql stable security definer set search_path = public

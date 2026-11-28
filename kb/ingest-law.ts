@@ -1,9 +1,6 @@
 import { chunkLaw } from "@rkjh/shared";
 import { adminClient, replaceDocument } from "./common.js";
 
-// Swedish statutes are not copyright protected (URL 9 §). Source: Riksdagen open data.
-// Document ids follow "sfs-<year>-<number>". Verify the endpoint format against
-// https://data.riksdagen.se/ before the first run; override with RIKSDAGEN_BASE if needed.
 const BASE = process.env.RIKSDAGEN_BASE ?? "https://data.riksdagen.se/dokument";
 
 const LAWS = [

@@ -1,6 +1,13 @@
 import { ALLOWED_INPUT_TYPES, FORBIDDEN_INPUT_TYPES, NUMBER_FREE_TEXT_HINTS, matchesDenylist } from "@rkjh/shared";
 
 export type EditorKind = "input" | "textarea" | "contenteditable";
+
+export function isTextarea(el: Element): el is HTMLTextAreaElement {
+  return el.tagName === "TEXTAREA";
+}
+export function isInput(el: Element): el is HTMLInputElement {
+  return el.tagName === "INPUT";
+}
 export type Fillability = { ok: true; kind: EditorKind } | { ok: false; reason: "not_editable" | "denylist" };
 
 function labelHint(el: HTMLElement): string {
@@ -18,11 +25,11 @@ function editableHost(el: HTMLElement): HTMLElement | null {
 }
 
 export function baseKind(el: HTMLElement): EditorKind | null {
-  if (el instanceof HTMLTextAreaElement) {
+  if (isTextarea(el)) {
     if (el.disabled || el.readOnly) return null;
     return "textarea";
   }
-  if (el instanceof HTMLInputElement) {
+  if (isInput(el)) {
     const type = (el.getAttribute("type") ?? "text").toLowerCase();
     if (FORBIDDEN_INPUT_TYPES.includes(type)) return null;
     if (!ALLOWED_INPUT_TYPES.includes(type)) return null;
@@ -58,16 +65,13 @@ function hasDenylistedButton(container: Element): boolean {
   ).some((b) => {
     if (!isVisible(b)) return false;
     const parts = [b.innerText, b.getAttribute("aria-label"), b.getAttribute("title")];
-    if (b instanceof HTMLInputElement) parts.push(b.value);
+    if (isInput(b)) parts.push(b.value);
     return parts.some((t) => t && matchesDenylist(t));
   });
 }
 
 const BOUNDARY = "form, dialog, [role=dialog], [role=alertdialog], [aria-modal=true]";
 
-// §3.5: walk up from the field. At the first ancestor that contains a visible
-// denylisted button, refuse if this is the only visible fillable field there.
-// Stop at the nearest form/dialog boundary (inclusive) or <body>.
 export function denylisted(el: HTMLElement): boolean {
   const body = el.ownerDocument.body;
   for (let node = el.parentElement; node && node !== body; node = node.parentElement) {

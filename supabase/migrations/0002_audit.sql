@@ -1,6 +1,3 @@
--- Append-only audit trail. Updates/deletes are blocked by trigger for every role,
--- including service_role, except inside the security-definer functions below.
-
 create table public.messages (
   id uuid primary key default gen_random_uuid(),
   seq bigint generated always as identity,

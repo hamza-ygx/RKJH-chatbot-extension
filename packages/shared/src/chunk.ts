@@ -39,7 +39,6 @@ function finalise(chunks: Omit<Chunk, "ordinal">[]): Chunk[] {
     .map((c, i) => ({ ...c, text: c.text.trim(), ordinal: i }));
 }
 
-// Swedish statutes: "N kap." chapters and "M §" paragraphs.
 export function chunkLaw(raw: string, prefix: string): Chunk[] {
   const lines = normalise(raw).split("\n");
   const out: Omit<Chunk, "ordinal">[] = [];
@@ -73,7 +72,6 @@ export function chunkLaw(raw: string, prefix: string): Chunk[] {
   return finalise(out);
 }
 
-// ISA: requirement paragraphs "12." and application material "A12.".
 export function chunkIsa(raw: string, prefix: string): Chunk[] {
   const lines = normalise(raw).split("\n");
   const out: Omit<Chunk, "ordinal">[] = [];
@@ -106,7 +104,6 @@ export function chunkIsa(raw: string, prefix: string): Chunk[] {
   return finalise(out);
 }
 
-// Firm methodology / markdown: one chunk per heading.
 export function chunkByHeadings(raw: string, prefix: string): Chunk[] {
   const lines = normalise(raw).split("\n");
   const out: Omit<Chunk, "ordinal">[] = [];

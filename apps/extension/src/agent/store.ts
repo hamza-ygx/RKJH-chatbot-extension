@@ -89,7 +89,6 @@ export function updateItem(id: string, patch: Partial<ChatItem>) {
   setState((s) => ({ items: s.items.map((i) => (i.id === id ? ({ ...i, ...patch } as ChatItem) : i)) }));
 }
 
-// Fill decisions: the UI resolves these; the agent loop awaits them.
 const resolvers = new Map<string, (d: FillDecision) => void>();
 
 export function awaitDecision(id: string, timeoutMs: number): Promise<FillDecision> {

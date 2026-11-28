@@ -130,3 +130,5 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 | 7 Kunskapsbas | Klar. Kräver licensierade filer och körning mot Supabase |
 | 8 Härdning | Runbook, testsida för prompt injection, retention, admin-vy klara. Ägarens granskning återstår |
 | 9 Pilot | Ej påbörjad |
+
+Stresstester (`tests/stress/`, se README där): proxy 101/101, tillägg i Chromium 45/45, innehållsskript 27/27, chunker-fuzz 9 000 dokument utan fel. Körs mot lokal Postgres och skriptade ersättare för Supabase och Anthropic, inte mot riktiga tjänster.

@@ -33,7 +33,6 @@ export async function createUploadSlot(
 
 export type MediaCache = Map<string, Buffer>;
 
-// Per-request cache only: a warm instance must never serve media that retention has deleted.
 export async function downloadObject(bucket: string, path: string, cache?: MediaCache): Promise<Buffer> {
   const key = `${bucket}/${path}`;
   const hit = cache?.get(key);

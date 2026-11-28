@@ -1,0 +1,13 @@
+{
+  "name": "rkjh-stress-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "./certs.sh",
+    "proxy": "tsx proxy-stress.ts",
+    "e2e": "tsx e2e.ts",
+    "content": "tsx content-stress.ts",
+    "chunker": "node chunk-fuzz.mjs"
+  },
+  "dependencies": { "pg": "8.23.1", "playwright": "1.63.0", "tsx": "4.23.15" }
+}

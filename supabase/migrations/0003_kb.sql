@@ -43,7 +43,6 @@ begin
   if found then
     return;
   end if;
-  -- Fallback: any of the query's lexemes (OR), ranked lower.
   select string_agg(quote_literal(t.lexeme), ' | ')::tsquery into loose_q
     from unnest(to_tsvector('swedish', q)) as t;
   if loose_q is null then

@@ -34,9 +34,7 @@ async function toApiError(res: Response): Promise<ApiError> {
     const body = (await res.json()) as { error?: { code?: string; message_sv?: string } };
     code = body.error?.code ?? code;
     msg = body.error?.message_sv ?? msg;
-  } catch {
-    /* not json */
-  }
+  } catch {}
   if (res.status === 401) onUnauthorized?.();
   return new ApiError(res.status, code, msg);
 }
@@ -97,9 +95,7 @@ export async function streamChat(
       if (!data.length) continue;
       try {
         onEvent({ event, data: JSON.parse(data.join("\n")) } as SseEvent);
-      } catch {
-        /* ignore malformed event */
-      }
+      } catch {}
     }
   }
 }

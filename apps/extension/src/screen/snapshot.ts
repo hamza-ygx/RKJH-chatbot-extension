@@ -1,5 +1,5 @@
 import type { PageSnapshot, SnapshotElement } from "@rkjh/shared";
-import { fillability } from "../fill/safety";
+import { fillability, isInput, isTextarea } from "../fill/safety";
 
 const MAX_ELEMENTS = 1500;
 const MAX_CHARS = 60_000;
@@ -62,7 +62,7 @@ export function accessibleName(el: Element): string {
   if (ph) return ph;
   const title = clean(el.getAttribute("title"));
   if (title) return title;
-  if (el instanceof HTMLInputElement && (el.type === "submit" || el.type === "button")) return clean(el.value);
+  if (isInput(el) && (el.type === "submit" || el.type === "button")) return clean(el.value);
   return clean((el as HTMLElement).innerText ?? el.textContent, 200);
 }
 
@@ -110,7 +110,7 @@ function isInteractive(el: Element): boolean {
 }
 
 function isSensitive(el: Element): boolean {
-  if (el instanceof HTMLInputElement) {
+  if (isInput(el)) {
     if (el.type === "password" || el.type === "hidden") return true;
     if ((el.autocomplete ?? "").startsWith("cc-")) return true;
   }
@@ -119,13 +119,13 @@ function isSensitive(el: Element): boolean {
 
 function valueOf(el: Element): string | undefined {
   if (isSensitive(el)) return undefined;
-  if (el instanceof HTMLInputElement) {
+  if (isInput(el)) {
     if (el.type === "checkbox" || el.type === "radio") return el.checked ? "markerad" : "ej markerad";
     if (el.type === "file") return undefined;
     return clean(el.value, MAX_VALUE_CHARS);
   }
-  if (el instanceof HTMLTextAreaElement) return el.value.slice(0, MAX_VALUE_CHARS);
-  if (el instanceof HTMLSelectElement) return clean(el.selectedOptions[0]?.textContent);
+  if (isTextarea(el)) return el.value.slice(0, MAX_VALUE_CHARS);
+  if (el.tagName === "SELECT") return clean((el as HTMLSelectElement).selectedOptions[0]?.textContent);
   if ((el as HTMLElement).isContentEditable) return ((el as HTMLElement).innerText ?? "").slice(0, MAX_VALUE_CHARS);
   return undefined;
 }
@@ -166,9 +166,7 @@ function sameOriginDoc(frame: HTMLIFrameElement): Document | null {
   try {
     const d = frame.contentDocument;
     if (d && d.location.origin === location.origin) return d;
-  } catch {
-    /* cross-origin */
-  }
+  } catch {}
   return null;
 }
 
@@ -320,7 +318,7 @@ export function takeSnapshot(scope: "viewport" | "page"): { snapshot: PageSnapsh
 
       if (isInteractive(el)) {
         if (!isVisible(el, view, maxBottom)) continue;
-        if (el instanceof HTMLInputElement && el.type === "hidden") continue;
+        if (isInput(el) && el.type === "hidden") continue;
         const parentEditable = el.parentElement?.closest("[contenteditable]:not([contenteditable='false'])");
         if (parentEditable) continue;
         const fill = fillability(el as HTMLElement);

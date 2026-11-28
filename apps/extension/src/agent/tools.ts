@@ -256,7 +256,6 @@ export async function executeTools(
 ): Promise<ClientToolResult[]> {
   const results = new Map<string, ClientToolResult>();
   const fills = uses.filter((u) => u.name === "fill_field");
-  // Fills first: a read_screen in the same turn would invalidate the refs the fills point at.
   if (fills.length) {
     onActivity("fill_field", false);
     try {

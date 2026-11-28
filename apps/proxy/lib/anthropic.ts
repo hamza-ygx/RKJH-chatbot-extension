@@ -5,8 +5,6 @@ import { toolDefinitions } from "./tools.js";
 
 let client: Anthropic | null = null;
 
-// The SDK retries 408/409/429/5xx (incl. 529 overloaded) twice with backoff
-// before any streaming starts and never retries once a stream is open.
 export function anthropic(): Anthropic {
   if (!client) client = new Anthropic({ apiKey: env.anthropicApiKey, maxRetries: 2, timeout: 10 * 60 * 1000 });
   return client;

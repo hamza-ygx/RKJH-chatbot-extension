@@ -27,12 +27,13 @@ export function computeFinalValue(current: string, text: string, mode: "replace"
 }
 
 function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const view = (el.ownerDocument.defaultView ?? window) as typeof window;
+  const proto = el.tagName === "TEXTAREA" ? view.HTMLTextAreaElement.prototype : view.HTMLInputElement.prototype;
   const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
   if (!setter) throw new Error("no native value setter");
   setter.call(el, value);
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
+  el.dispatchEvent(new view.Event("input", { bubbles: true }));
+  el.dispatchEvent(new view.Event("change", { bubbles: true }));
 }
 
 function selectAllIn(el: HTMLElement) {
@@ -49,7 +50,6 @@ function normalise(s: string): string {
   return s.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
 
-// Replaces the whole editor content with `value`. Never sends key events, never blurs.
 function setEditableValue(el: HTMLElement, value: string): boolean {
   el.focus({ preventScroll: true });
   selectAllIn(el);
@@ -63,7 +63,8 @@ function setEditableValue(el: HTMLElement, value: string): boolean {
   if (ok && normalise(el.innerText ?? "") === normalise(value)) return true;
 
   selectAllIn(el);
-  const ev = new InputEvent("beforeinput", {
+  const view = (doc.defaultView ?? window) as typeof window;
+  const ev = new view.InputEvent("beforeinput", {
     inputType: "insertText",
     data: value,
     bubbles: true,

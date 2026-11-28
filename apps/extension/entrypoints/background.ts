@@ -7,9 +7,7 @@ export default defineBackground(() => {
     const enabled = isAllowedUrl(url);
     try {
       await sidePanel.setOptions({ tabId, enabled, path: "sidepanel.html" });
-    } catch {
-      /* tab closed */
-    }
+    } catch {}
   }
 
   browser.runtime.onInstalled.addListener(async () => {

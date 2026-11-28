@@ -1,6 +1,3 @@
--- Row level security: clients only read their own rows; all writes go through
--- the proxy with the service role.
-
 alter table public.profiles enable row level security;
 alter table public.conversations enable row level security;
 alter table public.api_requests enable row level security;
@@ -77,13 +74,10 @@ create policy kb_chunks_select on public.kb_chunks
   for select to authenticated
   using (public.is_active_user());
 
--- No insert/update/delete policies for anon or authenticated anywhere.
 revoke insert, update, delete, truncate on all tables in schema public from anon, authenticated;
 revoke all on public.api_requests, public.retention_runs from anon, authenticated;
 revoke all on all tables in schema public from anon;
 
--- Functions: Postgres grants EXECUTE to PUBLIC by default. Lock down the
--- service-only helpers.
 revoke execute on function public.rate_limit_hit(uuid, text, integer) from public, anon, authenticated;
 revoke execute on function public.conversation_lock(uuid, uuid) from public, anon, authenticated;
 revoke execute on function public.conversation_unlock(uuid) from public, anon, authenticated;
@@ -98,7 +92,6 @@ grant execute on function public.fill_event_mark_undone(uuid, uuid) to service_r
 grant execute on function public.usage_add(uuid, date, bigint, bigint, numeric) to service_role;
 grant execute on function public.kb_search(text, text[], int) to service_role, authenticated;
 
--- Storage buckets (private). Writes only via service role or proxy-issued signed upload URLs.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
   ('screens', 'screens', false, 10485760, array['image/jpeg','image/png','image/webp']),

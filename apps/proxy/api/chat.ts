@@ -104,9 +104,7 @@ async function handleChat(request: Request): Promise<Response> {
         await unlock(conv.id).catch((e) => console.error("unlock", e));
         try {
           controller.close();
-        } catch {
-          /* already closed */
-        }
+        } catch {}
       }
     },
     cancel() {

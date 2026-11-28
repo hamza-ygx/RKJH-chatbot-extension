@@ -10,3 +10,6 @@ kb/sources/*
 !kb/sources/.gitkeep
 *.zip
 packages/shared/dist/
+tests/stress/node_modules/
+tests/stress/.work/
+tests/stress/site/app.js

@@ -35,8 +35,6 @@ export const FORBIDDEN_INPUT_TYPES: readonly string[] = [
 
 export const NUMBER_FREE_TEXT_HINTS: readonly string[] = ["belopp", "amount", "summa", "kr", "sek"];
 
-// Until Phase 0 recon confirms otherwise, assume Senseworks autosaves.
-// This keeps the autosave warning visible and batch approval disabled.
 export const AUTOSAVE_DETECTED = true;
 
 export const ALLOWED_HOST_PATTERNS: readonly RegExp[] = [

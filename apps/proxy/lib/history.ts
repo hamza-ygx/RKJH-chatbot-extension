@@ -2,9 +2,6 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { downloadObject, type MediaCache } from "./uploads.js";
 import { db } from "./supabase.js";
 
-// Stored content uses placeholders for binary data so the audit table stays small:
-//   { type: "image"|"document", source: { type: "rkjh_storage", bucket, path, media_type } }
-// They are rehydrated byte-for-byte on every request, so the replayed prefix is identical.
 
 export type StoredRow = {
   id: string;
@@ -46,7 +43,6 @@ async function rehydrateBlock(block: unknown, conversationPrefix: string, cache:
   return block;
 }
 
-// Only tool_result blocks in rows the proxy itself wrote from verified uploads carry media.
 async function rehydrateToolRow(content: unknown, conversationPrefix: string, cache: MediaCache): Promise<unknown> {
   if (!Array.isArray(content)) return content;
   return Promise.all(
@@ -68,7 +64,6 @@ export async function loadRows(conversationId: string): Promise<StoredRow[]> {
   return (data ?? []) as StoredRow[];
 }
 
-// Deterministic: the same rows always produce the same messages array.
 export async function buildMessages(
   rows: StoredRow[],
   userId: string,
