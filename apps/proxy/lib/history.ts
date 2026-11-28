@@ -15,25 +15,47 @@ export type StoredRow = {
 
 type StorageSource = { type: "rkjh_storage"; bucket: string; path: string; media_type: string };
 
+const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|gif|pdf)$/;
+const MEDIA_PURGED = "[Bilagan har gallrats enligt byråns lagringsregler och kan inte visas längre.]";
+
 function isStorageSource(v: unknown): v is StorageSource {
-  return typeof v === "object" && v !== null && (v as { type?: unknown }).type === "rkjh_storage";
+  if (typeof v !== "object" || v === null) return false;
+  const s = v as Record<string, unknown>;
+  return (
+    s.type === "rkjh_storage" &&
+    (s.bucket === "screens" || s.bucket === "documents") &&
+    typeof s.path === "string" &&
+    PATH_RE.test(s.path) &&
+    typeof s.media_type === "string"
+  );
 }
 
-async function rehydrate(node: unknown): Promise<unknown> {
-  if (Array.isArray(node)) return Promise.all(node.map(rehydrate));
-  if (typeof node !== "object" || node === null) return node;
-  const obj = node as Record<string, unknown>;
-  if ((obj.type === "image" || obj.type === "document") && isStorageSource(obj.source)) {
-    const src = obj.source;
-    const buf = await downloadObject(src.bucket, src.path);
-    return {
-      ...obj,
-      source: { type: "base64", media_type: src.media_type, data: buf.toString("base64") },
-    };
+async function rehydrateBlock(block: unknown, conversationPrefix: string): Promise<unknown> {
+  if (typeof block !== "object" || block === null) return block;
+  const b = block as Record<string, unknown>;
+  if ((b.type === "image" || b.type === "document") && isStorageSource(b.source)) {
+    const src = b.source;
+    if (!src.path.startsWith(conversationPrefix)) return { type: "text", text: MEDIA_PURGED };
+    try {
+      const buf = await downloadObject(src.bucket, src.path);
+      return { ...b, source: { type: "base64", media_type: src.media_type, data: buf.toString("base64") } };
+    } catch {
+      return { type: "text", text: MEDIA_PURGED };
+    }
   }
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) out[k] = await rehydrate(v);
-  return out;
+  return block;
+}
+
+// Only tool_result blocks in rows the proxy itself wrote from verified uploads carry media.
+async function rehydrateToolRow(content: unknown, conversationPrefix: string): Promise<unknown> {
+  if (!Array.isArray(content)) return content;
+  return Promise.all(
+    content.map(async (block) => {
+      const b = block as { type?: string; content?: unknown };
+      if (b?.type !== "tool_result" || !Array.isArray(b.content)) return block;
+      return { ...b, content: await Promise.all(b.content.map((c) => rehydrateBlock(c, conversationPrefix))) };
+    }),
+  );
 }
 
 export async function loadRows(conversationId: string): Promise<StoredRow[]> {
@@ -47,7 +69,12 @@ export async function loadRows(conversationId: string): Promise<StoredRow[]> {
 }
 
 // Deterministic: the same rows always produce the same messages array.
-export async function buildMessages(rows: StoredRow[]): Promise<Anthropic.Beta.BetaMessageParam[]> {
+export async function buildMessages(
+  rows: StoredRow[],
+  userId: string,
+  conversationId: string,
+): Promise<Anthropic.Beta.BetaMessageParam[]> {
+  const prefix = `${userId}/${conversationId}/`;
   const out: Anthropic.Beta.BetaMessageParam[] = [];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!;
@@ -59,7 +86,7 @@ export async function buildMessages(rows: StoredRow[]): Promise<Anthropic.Beta.B
       continue;
     }
     const role = row.role === "assistant" ? "assistant" : "user";
-    const content = (await rehydrate(row.content)) as Anthropic.Beta.BetaContentBlockParam[];
+    const content = (row.role === "tool" ? await rehydrateToolRow(row.content, prefix) : row.content) as Anthropic.Beta.BetaContentBlockParam[];
     out.push({ role, content } as Anthropic.Beta.BetaMessageParam);
   }
   return out;

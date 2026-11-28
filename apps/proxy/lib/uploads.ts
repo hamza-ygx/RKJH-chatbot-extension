@@ -31,7 +31,10 @@ export async function createUploadSlot(
   return { bucket, path, token: data.token, signedUrl: data.signedUrl };
 }
 
+const CACHE_MAX_BYTES = 64 * 1024 * 1024;
+const CACHE_MAX_ITEM = 8 * 1024 * 1024;
 const blobCache = new Map<string, Buffer>();
+let cacheBytes = 0;
 
 export async function downloadObject(bucket: string, path: string): Promise<Buffer> {
   const key = `${bucket}/${path}`;
@@ -40,8 +43,15 @@ export async function downloadObject(bucket: string, path: string): Promise<Buff
   const { data, error } = await db().storage.from(bucket).download(path);
   if (error || !data) throw new Error(`storage download ${bucket}: ${error?.message}`);
   const buf = Buffer.from(await data.arrayBuffer());
-  if (blobCache.size > 200) blobCache.clear();
-  blobCache.set(key, buf);
+  if (buf.length <= CACHE_MAX_ITEM) {
+    while (cacheBytes + buf.length > CACHE_MAX_BYTES && blobCache.size > 0) {
+      const [oldest, val] = blobCache.entries().next().value as [string, Buffer];
+      blobCache.delete(oldest);
+      cacheBytes -= val.length;
+    }
+    blobCache.set(key, buf);
+    cacheBytes += buf.length;
+  }
   return buf;
 }
 
@@ -51,7 +61,9 @@ export function sha256(buf: Buffer): string {
 
 export async function verifyUpload(ref: UploadRef, userId: string, conversationId: string): Promise<Buffer> {
   const prefix = `${userId}/${conversationId}/`;
-  if (!ref.path.startsWith(prefix) || ref.path.includes("..")) throw Errors.forbidden();
+  const ext = EXT[ref.media_type];
+  const re = new RegExp(`^${prefix}[0-9a-f-]{36}\\.${ext}$`);
+  if (!ext || !re.test(ref.path)) throw Errors.forbidden();
   const buf = await downloadObject(bucketFor(ref.kind), ref.path);
   if (buf.length !== ref.bytes || sha256(buf) !== ref.sha256) {
     throw Errors.badRequest("Uppladdad fil matchar inte angiven kontrollsumma.");

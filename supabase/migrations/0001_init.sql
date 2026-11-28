@@ -76,7 +76,15 @@ language plpgsql security definer set search_path = public
 as $$
 declare
   n integer;
+  busy integer;
 begin
+  perform pg_advisory_xact_lock(hashtext('conv_lock_' || p_user::text));
+  select count(*) into busy from public.conversations
+   where user_id = p_user and id <> p_conversation
+     and locked_at is not null and locked_at >= now() - interval '6 minutes';
+  if busy >= 2 then
+    return false;
+  end if;
   update public.conversations
      set locked_at = now()
    where id = p_conversation

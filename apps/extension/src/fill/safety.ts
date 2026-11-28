@@ -39,30 +39,42 @@ export function baseKind(el: HTMLElement): EditorKind | null {
   return null;
 }
 
-function fieldsIn(container: Element): HTMLElement[] {
+function isVisible(el: Element): boolean {
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return false;
+  const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
+  return style.display !== "none" && style.visibility !== "hidden" && style.visibility !== "collapse";
+}
+
+function visibleFieldsIn(container: Element): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>("input, textarea, [contenteditable]")).filter(
-    (f) => baseKind(f) !== null,
+    (f) => baseKind(f) !== null && isVisible(f),
   );
 }
 
-function buttonsIn(container: Element): string[] {
+function hasDenylistedButton(container: Element): boolean {
   return Array.from(
-    container.querySelectorAll<HTMLElement>("button, [role=button], input[type=submit], input[type=button]"),
-  ).map((b) => {
+    container.querySelectorAll<HTMLElement>("button, [role=button], input[type=submit], input[type=button], a[role=button]"),
+  ).some((b) => {
+    if (!isVisible(b)) return false;
     const parts = [b.innerText, b.getAttribute("aria-label"), b.getAttribute("title")];
     if (b instanceof HTMLInputElement) parts.push(b.value);
-    return parts.filter(Boolean).join(" ");
+    return parts.some((t) => t && matchesDenylist(t));
   });
 }
 
-// §3.5: refuse when the nearest form/section has a denylisted button and this is its only field.
+const BOUNDARY = "form, dialog, [role=dialog], [role=alertdialog], [aria-modal=true]";
+
+// §3.5: walk up from the field. At the first ancestor that contains a visible
+// denylisted button, refuse if this is the only visible fillable field there.
+// Stop at the nearest form/dialog boundary (inclusive) or <body>.
 export function denylisted(el: HTMLElement): boolean {
-  const container = el.closest("form, dialog, [role=dialog], [role=alertdialog], section, [role=region], fieldset");
-  if (!container) return false;
-  const hasDenied = buttonsIn(container).some((t) => matchesDenylist(t));
-  if (!hasDenied) return false;
-  const fields = fieldsIn(container);
-  return fields.length <= 1;
+  const body = el.ownerDocument.body;
+  for (let node = el.parentElement; node && node !== body; node = node.parentElement) {
+    if (hasDenylistedButton(node)) return visibleFieldsIn(node).length <= 1;
+    if (node.matches(BOUNDARY)) return false;
+  }
+  return false;
 }
 
 export function fillability(el: HTMLElement): Fillability {

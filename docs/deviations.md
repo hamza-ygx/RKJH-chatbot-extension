@@ -18,7 +18,9 @@ Per §2.12, where current docs or platform limits contradict the spec, the docs 
 | 12 | §10.5 "Don't blur programmatically" | Never calls `blur()`. Filling a contenteditable calls `focus()`, which blurs whatever field the user had focused | `execCommand("insertText")` requires focus. Phase 0 must confirm whether that blur triggers Senseworks autosave. |
 | 13 | §3.2 `number` inputs | Allowed only when name/id/label/placeholder contains `belopp`, `amount`, `summa`, `kr` or `sek` | "Clearly a free-text amount" heuristic; adjust `NUMBER_FREE_TEXT_HINTS` in `packages/shared/src/safety.ts`. |
 | 14 | §3.4 Autosave unknown | `AUTOSAVE_DETECTED = true` until Phase 0 says otherwise | Safe default: warning shown, batch approval disabled. |
-| 15 | §18 Prompt-injection exfiltration | Markdown renderer drops images and raw HTML; only `http(s)` links render and open in a new tab | Prevents zero-click data exfiltration through model-generated image URLs. |
+| 15 | §18 Prompt-injection exfiltration | Markdown renderer drops images and raw HTML; `http(s)` links show their hostname and need a confirm dialog before opening | Prevents zero-click (image) and disguised one-click (link styled as citation) exfiltration. |
+| 16 | §13 Rate limit 30/min/user | 30/min per user **per endpoint** (chat, uploads, fill-events); max 3 conversations streaming at once per user; daily cap re-checked before every model call | Stops parallel requests from overrunning the daily cap; screenshot uploads don't eat the chat budget. |
+| 17 | §7.3 `read_document` on any linked document | Only refs listed in the snapshot's `documents` (doc-like links, iframes, embeds, large images); same-origin only | Prevents an injected instruction from making the extension GET an arbitrary same-origin link (e.g. a state-changing URL) with the user's session. |
 
 ## Unverified from the build environment
 

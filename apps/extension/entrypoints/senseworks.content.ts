@@ -2,7 +2,7 @@ import { MAX_DOCUMENT_BYTES } from "@rkjh/shared";
 import { computeFinalValue, currentValue, flashElement, markFilled, showFill, undoFill, writeValue } from "../src/fill/apply";
 import { fillability } from "../src/fill/safety";
 import type { ContentRequest, ContentResponse } from "../src/messages";
-import { accessibleName, getSnapshotId, resolveRef, takeSnapshot } from "../src/screen/snapshot";
+import { accessibleName, DOC_HREF_RE, getSnapshotId, isDocumentRef, resolveRef, takeSnapshot } from "../src/screen/snapshot";
 
 export default defineContentScript({
   matches: ["https://senseworks.app/*", "https://*.senseworks.app/*"],
@@ -153,8 +153,11 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 async function fetchDocument(ref: string): Promise<ContentResponse["fetch_document"]> {
+  if (!isDocumentRef(ref)) return { ok: false, reason: "stale_ref" };
   const el = resolveRef(ref);
   if (!el) return { ok: false, reason: "stale_ref" };
+  const tag = el.tagName.toLowerCase();
+  const embedded = tag === "iframe" || tag === "embed" || tag === "object" || tag === "img";
   const href =
     (el as HTMLAnchorElement).href ||
     (el as HTMLIFrameElement).src ||
@@ -169,6 +172,7 @@ async function fetchDocument(ref: string): Promise<ContentResponse["fetch_docume
     return { ok: false, reason: "no_url" };
   }
   if (url.origin !== location.origin) return { ok: false, reason: "not_same_origin" };
+  if (!embedded && !DOC_HREF_RE.test(url.href)) return { ok: false, reason: "unsupported_type" };
 
   let res: Response;
   try {

@@ -2,7 +2,7 @@ project_id = "rkjh-chatbot"
 
 [api]
 enabled = true
-schemas = ["public", "storage"]
+schemas = ["public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 

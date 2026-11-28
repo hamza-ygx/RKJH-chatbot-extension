@@ -253,6 +253,19 @@ export async function executeTools(
 ): Promise<ClientToolResult[]> {
   const results = new Map<string, ClientToolResult>();
   const fills = uses.filter((u) => u.name === "fill_field");
+  // Fills first: a read_screen in the same turn would invalidate the refs the fills point at.
+  if (fills.length) {
+    onActivity("fill_field", false);
+    try {
+      const fr = await fillFields(fills);
+      fr.forEach((r) => results.set(r.tool_use_id, r));
+    } catch (err) {
+      const msg = err instanceof ToolError ? err.message : sv.errors.generic;
+      for (const f of fills) results.set(f.id, textResult(f.id, msg, true));
+    } finally {
+      onActivity("fill_field", true);
+    }
+  }
   for (const tu of uses) {
     if (tu.name === "fill_field") continue;
     onActivity(tu.name, false);
@@ -266,18 +279,6 @@ export async function executeTools(
       results.set(tu.id, textResult(tu.id, msg, true));
     } finally {
       onActivity(tu.name, true);
-    }
-  }
-  if (fills.length) {
-    onActivity("fill_field", false);
-    try {
-      const fr = await fillFields(fills);
-      fr.forEach((r) => results.set(r.tool_use_id, r));
-    } catch (err) {
-      const msg = err instanceof ToolError ? err.message : sv.errors.generic;
-      for (const f of fills) results.set(f.id, textResult(f.id, msg, true));
-    } finally {
-      onActivity("fill_field", true);
     }
   }
   return uses.map((u) => results.get(u.id)!);

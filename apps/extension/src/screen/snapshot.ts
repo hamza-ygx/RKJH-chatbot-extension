@@ -12,10 +12,15 @@ const UI_ATTR = "data-rkjh-ui";
 const INTERACTIVE_ROLES = new Set([
   "button", "link", "textbox", "combobox", "checkbox", "radio", "tab", "menuitem", "switch", "searchbox", "option", "listbox",
 ]);
-const DOC_HREF_RE = /\.(pdf|png|jpe?g|gif|webp|tiff?|heic)(\?|#|$)|\/(files?|documents?|attachments?|download|underlag|bilagor?)\//i;
+export const DOC_HREF_RE = /\.(pdf|png|jpe?g|gif|webp|tiff?|heic)(\?|#|$)|\/(files?|documents?|attachments?|download|underlag|bilagor?)\//i;
 
 let counter = 0;
 let currentSnapshotId = "";
+const documentRefs = new Set<string>();
+
+export function isDocumentRef(ref: string): boolean {
+  return /^d\d{1,7}$/.test(ref) && documentRefs.has(ref);
+}
 
 export function getSnapshotId(): string {
   return currentSnapshotId;
@@ -182,7 +187,7 @@ export function clearRefs() {
 }
 
 export function resolveRef(ref: string): HTMLElement | null {
-  if (!/^[et]\d{1,5}$|^d\d{1,5}$/.test(ref)) return null;
+  if (!/^[etd]\d{1,7}$/.test(ref)) return null;
   const sel = `[${REF_ATTR}="${ref}"][${SNAP_ATTR}="${currentSnapshotId}"]`;
   const hit = document.querySelector(sel);
   if (hit) return hit as HTMLElement;
@@ -196,7 +201,7 @@ export function resolveRef(ref: string): HTMLElement | null {
 
 export function takeSnapshot(scope: "viewport" | "page"): { snapshot: PageSnapshot; snapshotId: string } {
   clearRefs();
-  counter = 0;
+  documentRefs.clear();
   currentSnapshotId = Math.random().toString(36).slice(2, 10);
   const snapId = currentSnapshotId;
 
@@ -230,7 +235,9 @@ export function takeSnapshot(scope: "viewport" | "page"): { snapshot: PageSnapsh
     const key = href ?? label;
     if (seenDocHrefs.has(key) || documents.length >= 100) return;
     seenDocHrefs.add(key);
-    documents.push({ ref: mark(el, "d"), label: clean(label, 200) || "Dokument", kind, href });
+    const ref = mark(el, "d");
+    documentRefs.add(ref);
+    documents.push({ ref, label: clean(label, 200) || "Dokument", kind, href });
   };
 
   const walk = (root: Document, view: Window) => {

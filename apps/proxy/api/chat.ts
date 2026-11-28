@@ -357,8 +357,9 @@ async function runLoop(ctx: {
       return;
     }
 
+    await enforceCap(auth.userId, auth.profile.daily_token_cap);
     const rows = await loadRows(conv.id);
-    const messages = await buildMessages(rows);
+    const messages = await buildMessages(rows, auth.userId, conv.id);
     const params = buildParams({ model, maxTokens, messages, noTools: serverRounds >= env.maxServerToolRounds });
     const started = Date.now();
     const stream = anthropic().beta.messages.stream(params, { signal });
