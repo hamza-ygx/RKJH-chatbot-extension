@@ -28,6 +28,12 @@ export default defineConfig({
     permissions: ["sidePanel", "storage", "activeTab", "scripting", "tabs"],
     host_permissions: ["https://senseworks.app/*", "https://*.senseworks.app/*"],
     action: { default_title: "RKJH Chatbot" },
+    commands: {
+      _execute_action: {
+        suggested_key: { default: "Alt+Shift+K" },
+        description: "Öppna RKJH Chatbot och ge skärmdumpsåtkomst för fliken",
+      },
+    },
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self'",
     },

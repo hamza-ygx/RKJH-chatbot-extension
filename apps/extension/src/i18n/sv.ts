@@ -105,6 +105,8 @@ export const sv = {
     noTab: "Ingen aktiv Senseworks-flik. Öppna Senseworks i den aktiva fliken.",
     noContentScript: "Kunde inte läsa sidan. Ladda om Senseworks-fliken och försök igen.",
     screenshotFailed: "Skärmdump kunde inte tas; endast sidtext skickades.",
+    screenshotPermission:
+      "Skärmdump saknas: Chrome kräver att du klickar på RKJH-ikonen i verktygsfältet (eller trycker Alt+Shift+K) på Senseworks-fliken. Det behövs igen efter att sidan laddats om. Sidtexten skickades ändå.",
     docFallback: {
       not_same_origin: "Dokumentet visas från en annan domän och kan inte hämtas. Använd skärmdumpen i stället.",
       too_large: "Dokumentet är större än 25 MB. Be användaren att avgränsa.",

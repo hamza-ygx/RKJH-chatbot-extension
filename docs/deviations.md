@@ -22,11 +22,13 @@ Per §2.12, where current docs or platform limits contradict the spec, the docs 
 | 16 | §13 Rate limit 30/min/user | 30/min per user **per endpoint** (chat, uploads, fill-events); max 3 conversations streaming at once per user; daily cap re-checked before every model call | Stops parallel requests from overrunning the daily cap; screenshot uploads don't eat the chat budget. |
 | 17 | §7.3 `read_document` on any linked document | Only refs listed in the snapshot's `documents` (doc-like links, iframes, embeds, large images); same-origin only | Prevents an injected instruction from making the extension GET an arbitrary same-origin link (e.g. a state-changing URL) with the user's session. |
 
+| 18 | §7.1 "captureVisibleTab needs host permission for the active origin" | Uses the `activeTab` grant, given when the user clicks the toolbar icon (which also opens the panel) or presses **Alt+Shift+K** (`_execute_action` command). Without it the panel sends page text only and shows a Swedish notice explaining the click | Verified in Chromium: `captureVisibleTab` fails with "Either the '<all_urls>' or 'activeTab' permission is required" with senseworks.app host permission alone. `<all_urls>` would break §3.9. `activeTab` is revoked on full page navigation, so after a reload the user clicks the icon again |
+
 ## Unverified from the build environment
 
 The cloud build container could not reach these, so they are untested end to end:
 
 - **Anthropic API**: request shape typechecks against `@anthropic-ai/sdk` 1.14.0; first live call is in Phase 2 acceptance.
 - **Supabase/Vercel**: migrations verified on vanilla Postgres 16 with Supabase role stubs. Storage policies and buckets need checking on a real project.
-- **`chrome.tabs.captureVisibleTab`** with host permissions only (no `<all_urls>`). If Chrome demands `activeTab`, the user must click the toolbar icon once per tab session. Screenshot failure falls back to text-only with a notice.
+- **activeTab grant via toolbar click with `openPanelOnActionClick`**: Chrome documents action clicks as granting `activeTab`; not testable headless (no toolbar). Verify in Phase 4 on a real Chrome.
 - **Riksdagen open data URL format** in `kb/ingest-law.ts` (`/dokument/sfs-YYYY-NNN.text`). Override with `RIKSDAGEN_BASE`.

@@ -104,6 +104,7 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 
 - **Lägen:** Fråga · Risksammanfattning · Dokumentgranskning · Utkast. "Använd Opus" tvingar den tyngre modellen.
 - Tillägget läser skärmen **bara** när du skickar ett meddelande. Ingen bakgrundsläsning, inga andra flikar.
+- **Skärmdump kräver ett klick:** Chrome tillåter skärmdump först när du klickat på RKJH-ikonen i verktygsfältet (eller tryckt **Alt+Shift+K**) på Senseworks-fliken. Efter en omladdning av sidan behöver du klicka igen. Utan det skickas bara sidtexten, och panelen säger till.
 - **Ifyllning:** modellen föreslår text, och panelen visar fält, sektion, diff och motivering. Inget skrivs förrän du klickar **"Godkänn ifyllning"**. Ifyllda fält får blå ram och etiketten "Ifyllt av RKJH Chatbot — granska innan du sparar". Ångra under "Ifyllda fält".
 - Du sparar, signerar och skickar alltid själv i Senseworks.
 - Varje bedömning avslutas med: _Underlag från RKJH Chatbot — revisorn gör den slutliga bedömningen._

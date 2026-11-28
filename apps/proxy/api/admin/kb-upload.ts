@@ -34,7 +34,7 @@ export default route({
     }
 
     if (!body.path.startsWith("uploads/") || body.path.includes("..")) throw Errors.forbidden();
-    const buf = await downloadObject("kb", body.path);
+    const buf = await downloadObject("kb", body.path, new Map());
     const text = await extractText(buf, body.media_type);
     const chunks = chunkText(text, body.citationPrefix, strategyForSource(body.source));
     if (chunks.length === 0) throw Errors.badRequest("Inga textavsnitt hittades i filen.");

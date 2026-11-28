@@ -11,7 +11,7 @@ import { supabase } from "../auth/supabase";
 import { sv } from "../i18n/sv";
 import type { ContentRequest, ContentResponse } from "../messages";
 import { captureScreenshot, sha256Hex } from "../screen/capture";
-import { awaitDecision, getState, newId, setState, type PendingFill } from "./store";
+import { awaitDecision, getState, newId, pushItem, setState, type PendingFill } from "./store";
 
 export class ToolError extends Error {}
 
@@ -80,6 +80,9 @@ async function readScreen(tu: ToolUse): Promise<ClientToolResult> {
       setState({ lastScreenshotUrl: shot.dataUrl });
     } else {
       note = sv.tools.screenshotFailed + "\n";
+      if (!getState().items.some((i) => i.kind === "notice" && i.text === sv.tools.screenshotPermission)) {
+        pushItem({ id: newId("n"), kind: "notice", text: sv.tools.screenshotPermission });
+      }
     }
   }
   setState({ lastSnapshot: snap.snapshot });

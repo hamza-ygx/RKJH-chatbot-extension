@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { downloadObject } from "./uploads.js";
+import { downloadObject, type MediaCache } from "./uploads.js";
 import { db } from "./supabase.js";
 
 // Stored content uses placeholders for binary data so the audit table stays small:
@@ -30,14 +30,14 @@ function isStorageSource(v: unknown): v is StorageSource {
   );
 }
 
-async function rehydrateBlock(block: unknown, conversationPrefix: string): Promise<unknown> {
+async function rehydrateBlock(block: unknown, conversationPrefix: string, cache: MediaCache): Promise<unknown> {
   if (typeof block !== "object" || block === null) return block;
   const b = block as Record<string, unknown>;
   if ((b.type === "image" || b.type === "document") && isStorageSource(b.source)) {
     const src = b.source;
     if (!src.path.startsWith(conversationPrefix)) return { type: "text", text: MEDIA_PURGED };
     try {
-      const buf = await downloadObject(src.bucket, src.path);
+      const buf = await downloadObject(src.bucket, src.path, cache);
       return { ...b, source: { type: "base64", media_type: src.media_type, data: buf.toString("base64") } };
     } catch {
       return { type: "text", text: MEDIA_PURGED };
@@ -47,13 +47,13 @@ async function rehydrateBlock(block: unknown, conversationPrefix: string): Promi
 }
 
 // Only tool_result blocks in rows the proxy itself wrote from verified uploads carry media.
-async function rehydrateToolRow(content: unknown, conversationPrefix: string): Promise<unknown> {
+async function rehydrateToolRow(content: unknown, conversationPrefix: string, cache: MediaCache): Promise<unknown> {
   if (!Array.isArray(content)) return content;
   return Promise.all(
     content.map(async (block) => {
       const b = block as { type?: string; content?: unknown };
       if (b?.type !== "tool_result" || !Array.isArray(b.content)) return block;
-      return { ...b, content: await Promise.all(b.content.map((c) => rehydrateBlock(c, conversationPrefix))) };
+      return { ...b, content: await Promise.all(b.content.map((c) => rehydrateBlock(c, conversationPrefix, cache))) };
     }),
   );
 }
@@ -73,6 +73,7 @@ export async function buildMessages(
   rows: StoredRow[],
   userId: string,
   conversationId: string,
+  cache: MediaCache,
 ): Promise<Anthropic.Beta.BetaMessageParam[]> {
   const prefix = `${userId}/${conversationId}/`;
   const out: Anthropic.Beta.BetaMessageParam[] = [];
@@ -86,7 +87,7 @@ export async function buildMessages(
       continue;
     }
     const role = row.role === "assistant" ? "assistant" : "user";
-    const content = (row.role === "tool" ? await rehydrateToolRow(row.content, prefix) : row.content) as Anthropic.Beta.BetaContentBlockParam[];
+    const content = (row.role === "tool" ? await rehydrateToolRow(row.content, prefix, cache) : row.content) as Anthropic.Beta.BetaContentBlockParam[];
     out.push({ role, content } as Anthropic.Beta.BetaMessageParam);
   }
   return out;

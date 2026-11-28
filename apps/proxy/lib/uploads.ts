@@ -31,27 +31,17 @@ export async function createUploadSlot(
   return { bucket, path, token: data.token, signedUrl: data.signedUrl };
 }
 
-const CACHE_MAX_BYTES = 64 * 1024 * 1024;
-const CACHE_MAX_ITEM = 8 * 1024 * 1024;
-const blobCache = new Map<string, Buffer>();
-let cacheBytes = 0;
+export type MediaCache = Map<string, Buffer>;
 
-export async function downloadObject(bucket: string, path: string): Promise<Buffer> {
+// Per-request cache only: a warm instance must never serve media that retention has deleted.
+export async function downloadObject(bucket: string, path: string, cache?: MediaCache): Promise<Buffer> {
   const key = `${bucket}/${path}`;
-  const hit = blobCache.get(key);
+  const hit = cache?.get(key);
   if (hit) return hit;
   const { data, error } = await db().storage.from(bucket).download(path);
   if (error || !data) throw new Error(`storage download ${bucket}: ${error?.message}`);
   const buf = Buffer.from(await data.arrayBuffer());
-  if (buf.length <= CACHE_MAX_ITEM) {
-    while (cacheBytes + buf.length > CACHE_MAX_BYTES && blobCache.size > 0) {
-      const [oldest, val] = blobCache.entries().next().value as [string, Buffer];
-      blobCache.delete(oldest);
-      cacheBytes -= val.length;
-    }
-    blobCache.set(key, buf);
-    cacheBytes += buf.length;
-  }
+  cache?.set(key, buf);
   return buf;
 }
 
@@ -59,12 +49,12 @@ export function sha256(buf: Buffer): string {
   return createHash("sha256").update(buf).digest("hex");
 }
 
-export async function verifyUpload(ref: UploadRef, userId: string, conversationId: string): Promise<Buffer> {
+export async function verifyUpload(ref: UploadRef, userId: string, conversationId: string, cache?: MediaCache): Promise<Buffer> {
   const prefix = `${userId}/${conversationId}/`;
   const ext = EXT[ref.media_type];
   const re = new RegExp(`^${prefix}[0-9a-f-]{36}\\.${ext}$`);
   if (!ext || !re.test(ref.path)) throw Errors.forbidden();
-  const buf = await downloadObject(bucketFor(ref.kind), ref.path);
+  const buf = await downloadObject(bucketFor(ref.kind), ref.path, cache);
   if (buf.length !== ref.bytes || sha256(buf) !== ref.sha256) {
     throw Errors.badRequest("Uppladdad fil matchar inte angiven kontrollsumma.");
   }

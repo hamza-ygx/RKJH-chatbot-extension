@@ -28,7 +28,7 @@ import { enforceCap, enforceRateLimit } from "../lib/ratelimit.js";
 import { selectModel, type Usage } from "../lib/routing.js";
 import { db, must } from "../lib/supabase.js";
 import { isClientTool, isServerTool } from "../lib/tools.js";
-import { bucketFor, verifyUpload } from "../lib/uploads.js";
+import { bucketFor, verifyUpload, type MediaCache } from "../lib/uploads.js";
 
 type Conversation = {
   id: string;
@@ -61,10 +61,11 @@ async function handleChat(request: Request): Promise<Response> {
   if (locked !== true) throw Errors.busy();
 
   const { model, maxTokens, effort } = selectModel(body.mode, body.useOpus);
+  const media: MediaCache = new Map();
   let inputRowId: string;
   let turns: number;
   try {
-    const persisted = await persistInput(auth, conv, body, effort);
+    const persisted = await persistInput(auth, conv, body, effort, media);
     inputRowId = persisted.rowId;
     turns = persisted.turns;
   } catch (err) {
@@ -94,7 +95,7 @@ async function handleChat(request: Request): Promise<Response> {
       }, 15_000);
       send({ event: "meta", data: { conversationId: conv.id, messageId: inputRowId, model } });
       try {
-        await runLoop({ auth, conv, body, model, maxTokens, turns, send, signal: abort.signal });
+        await runLoop({ auth, conv, body, model, maxTokens, turns, send, signal: abort.signal, media });
       } catch (err) {
         const mapped = mapError(err);
         if (mapped) send({ event: "error", data: mapped });
@@ -160,6 +161,7 @@ async function persistInput(
   conv: Conversation,
   body: ChatRequest,
   effort: string,
+  media: MediaCache,
 ): Promise<{ rowId: string; turns: number }> {
   const rows = await loadRows(conv.id);
   const { last, pending } = pendingToolUses(rows);
@@ -233,7 +235,7 @@ async function persistInput(
       continue;
     }
     imageCount += newImages;
-    const { block, effects } = await buildClientResult(auth, conv, use.name, r);
+    const { block, effects } = await buildClientResult(auth, conv, use.name, r, media);
     blocks.push(block);
     sideEffects.push(async (toolRowId) => {
       await insertToolCall({
@@ -276,7 +278,7 @@ function summariseResult(r: ClientToolResult) {
   };
 }
 
-async function buildClientResult(auth: AuthContext, conv: Conversation, toolName: string, r: ClientToolResult) {
+async function buildClientResult(auth: AuthContext, conv: Conversation, toolName: string, r: ClientToolResult, media: MediaCache) {
   const content: Exclude<ToolResultBlock["content"], string | undefined> = [];
   const effects: Array<(toolRowId: string) => Promise<void>> = [];
 
@@ -286,7 +288,7 @@ async function buildClientResult(auth: AuthContext, conv: Conversation, toolName
       content.push({ type: "text", text: prefix + c.text });
       continue;
     }
-    const buf = await verifyUpload(c, auth.userId, conv.id);
+    const buf = await verifyUpload(c, auth.userId, conv.id, media);
     const source = { type: "rkjh_storage", bucket: bucketFor(c.kind), path: c.path, media_type: c.media_type };
     if (c.media_type === "application/pdf") {
       content.push({ type: "text", text: DOC_PREFIX + (c.filename ?? "dokument.pdf") });
@@ -345,8 +347,9 @@ async function runLoop(ctx: {
   turns: number;
   send: (e: SseEvent) => void;
   signal: AbortSignal;
+  media: MediaCache;
 }) {
-  const { auth, conv, body, model, maxTokens, send, signal } = ctx;
+  const { auth, conv, body, model, maxTokens, send, signal, media } = ctx;
   let turns = ctx.turns;
   let serverRounds = 0;
 
@@ -359,7 +362,7 @@ async function runLoop(ctx: {
 
     await enforceCap(auth.userId, auth.profile.daily_token_cap);
     const rows = await loadRows(conv.id);
-    const messages = await buildMessages(rows, auth.userId, conv.id);
+    const messages = await buildMessages(rows, auth.userId, conv.id, media);
     const params = buildParams({ model, maxTokens, messages, noTools: serverRounds >= env.maxServerToolRounds });
     const started = Date.now();
     const stream = anthropic().beta.messages.stream(params, { signal });
@@ -461,6 +464,10 @@ async function runLoop(ctx: {
         content: serverResults,
       });
       serverRounds++;
+      if (serverRounds > env.maxServerToolRounds) {
+        send({ event: "error", data: { code: "server_tool_cap", message_sv: "Avbröt — för många sökningar i kunskapsbasen." } });
+        return;
+      }
       continue;
     }
 

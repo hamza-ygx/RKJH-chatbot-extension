@@ -82,7 +82,7 @@ begin
   select count(*) into busy from public.conversations
    where user_id = p_user and id <> p_conversation
      and locked_at is not null and locked_at >= now() - interval '6 minutes';
-  if busy >= 2 then
+  if busy >= 3 then
     return false;
   end if;
   update public.conversations
