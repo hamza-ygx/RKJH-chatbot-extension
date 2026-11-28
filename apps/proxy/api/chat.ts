@@ -196,7 +196,8 @@ async function persistInput(
     return { rowId: userRow.id, turns: 0 };
   }
 
-  const clientPending = pending.filter((u) => isClientTool(u.name));
+  const serverAnswered = new Set((conv.pending_server_results ?? []).map((r) => r.tool_use_id));
+  const clientPending = pending.filter((u) => isClientTool(u.name) && !serverAnswered.has(u.id));
   const expected = new Set(clientPending.map((u) => u.id));
   const got = new Set(body.input.results.map((r) => r.tool_use_id));
   if (!last || expected.size === 0 || expected.size !== got.size || [...got].some((id) => !expected.has(id))) {

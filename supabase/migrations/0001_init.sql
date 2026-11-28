@@ -32,7 +32,7 @@ create table public.api_requests (
   endpoint text not null,
   created_at timestamptz not null default now()
 );
-create index api_requests_user_time_idx on public.api_requests (user_id, created_at desc);
+create index api_requests_user_time_idx on public.api_requests (user_id, endpoint, created_at desc);
 
 create or replace function public.is_admin()
 returns boolean
@@ -58,9 +58,9 @@ as $$
 declare
   n integer;
 begin
-  perform pg_advisory_xact_lock(hashtext(p_user::text));
+  perform pg_advisory_xact_lock(hashtext(p_user::text || p_endpoint));
   select count(*) into n from public.api_requests
-   where user_id = p_user and created_at > now() - interval '1 minute';
+   where user_id = p_user and endpoint = p_endpoint and created_at > now() - interval '1 minute';
   if n >= p_limit then
     return false;
   end if;
