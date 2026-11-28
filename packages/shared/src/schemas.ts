@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_DOCUMENT_BYTES } from "./safety";
+import { MAX_DOCUMENT_BYTES } from "./safety.js";
 
 export const ModeSchema = z.enum(["chat", "risk", "docreview", "draft"]);
 

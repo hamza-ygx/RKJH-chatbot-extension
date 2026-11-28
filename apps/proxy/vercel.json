@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["arn1"],
+  "functions": {
+    "api/chat.ts": { "maxDuration": 300, "includeFiles": "lib/prompts/**" },
+    "api/admin/kb-upload.ts": { "maxDuration": 120 },
+    "api/cron/retention.ts": { "maxDuration": 300 }
+  },
+  "rewrites": [{ "source": "/api/conversations/:id", "destination": "/api/conversations?id=:id" }],
+  "crons": [{ "path": "/api/cron/retention", "schedule": "17 2 * * *" }],
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
+}

@@ -8,3 +8,4 @@ dist/
 .vercel/
 kb/sources/
 *.zip
+packages/shared/dist/

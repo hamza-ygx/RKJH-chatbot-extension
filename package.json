@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "pnpm -r --parallel typecheck",
+    "typecheck": "pnpm --filter @rkjh/shared build && pnpm -r --parallel typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
     "dev:extension": "pnpm --filter @rkjh/extension dev",
@@ -15,7 +15,8 @@
     "zip:extension": "pnpm --filter @rkjh/extension zip",
     "seed:users": "tsx supabase/seed/create-users.ts",
     "kb:law": "tsx kb/ingest-law.ts",
-    "kb:files": "tsx kb/ingest-files.ts"
+    "kb:files": "tsx kb/ingest-files.ts",
+    "postinstall": "pnpm --filter @rkjh/shared build"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
