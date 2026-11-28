@@ -46,7 +46,7 @@ function selectAllIn(el: HTMLElement) {
 }
 
 function normalise(s: string): string {
-  return s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
+  return s.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
 
 // Replaces the whole editor content with `value`. Never sends key events, never blurs.
@@ -54,7 +54,7 @@ function setEditableValue(el: HTMLElement, value: string): boolean {
   el.focus({ preventScroll: true });
   selectAllIn(el);
   const doc = el.ownerDocument;
-  let ok = false;
+  let ok: boolean;
   try {
     ok = doc.execCommand("insertText", false, value);
   } catch {

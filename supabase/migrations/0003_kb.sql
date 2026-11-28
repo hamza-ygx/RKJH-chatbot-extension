@@ -26,19 +26,34 @@ create index kb_chunks_doc_idx on public.kb_chunks (document_id, ordinal);
 
 create or replace function public.kb_search(q text, srcs text[] default null, k int default 6)
 returns table (id uuid, source text, citation text, title text, text text, score real)
-language sql stable
+language plpgsql stable
 set search_path = public
 as $$
-  with query as (
-    select websearch_to_tsquery('swedish', q) as tq
-  )
-  select c.id, d.source, c.citation, d.title, c.text,
-         ts_rank_cd(c.tsv, query.tq) as score
-  from public.kb_chunks c
-  join public.kb_documents d on d.id = c.document_id
-  cross join query
-  where c.tsv @@ query.tq
-    and (srcs is null or d.source = any(srcs))
-  order by score desc
-  limit least(greatest(k, 1), 12);
+declare
+  strict_q tsquery := websearch_to_tsquery('swedish', q);
+  loose_q tsquery;
+  lim int := least(greatest(coalesce(k, 6), 1), 12);
+begin
+  return query
+    select c.id, d.source, c.citation, d.title, c.text, ts_rank_cd(c.tsv, strict_q)::real
+      from public.kb_chunks c join public.kb_documents d on d.id = c.document_id
+     where c.tsv @@ strict_q and (srcs is null or d.source = any(srcs))
+     order by 6 desc
+     limit lim;
+  if found then
+    return;
+  end if;
+  -- Fallback: any of the query's lexemes (OR), ranked lower.
+  select string_agg(quote_literal(t.lexeme), ' | ')::tsquery into loose_q
+    from unnest(to_tsvector('swedish', q)) as t;
+  if loose_q is null then
+    return;
+  end if;
+  return query
+    select c.id, d.source, c.citation, d.title, c.text, (ts_rank_cd(c.tsv, loose_q) * 0.5)::real
+      from public.kb_chunks c join public.kb_documents d on d.id = c.document_id
+     where c.tsv @@ loose_q and (srcs is null or d.source = any(srcs))
+     order by 6 desc
+     limit lim;
+end;
 $$;

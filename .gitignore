@@ -6,6 +6,7 @@ node_modules/
 .wxt/
 dist/
 .vercel/
-kb/sources/
+kb/sources/*
+!kb/sources/.gitkeep
 *.zip
 packages/shared/dist/

@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "pnpm --filter @rkjh/shared build && pnpm -r --parallel typecheck",
+    "typecheck": "pnpm --filter @rkjh/shared build && pnpm -r --parallel typecheck && tsc -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "dev:extension": "pnpm --filter @rkjh/extension dev",
@@ -29,6 +29,7 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@rkjh/shared": "workspace:*"
   }
 }

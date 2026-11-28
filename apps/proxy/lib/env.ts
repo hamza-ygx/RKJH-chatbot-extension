@@ -49,6 +49,6 @@ export const env = {
     return process.env.CRON_SECRET ?? "";
   },
   get fallbacksEnabled() {
-    return (process.env.MODEL_FALLBACKS ?? "default") !== "off";
+    return process.env.MODEL_FALLBACKS === "default";
   },
 };
