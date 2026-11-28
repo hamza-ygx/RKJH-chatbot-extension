@@ -57,15 +57,6 @@ export type FillProposal = {
   editorKind: "input" | "textarea" | "contenteditable";
 };
 
-export type UploadRef = {
-  type: "upload";
-  kind: "image" | "document";
-  path: string;
-  media_type: string;
-  sha256: string;
-  bytes: number;
-  filename?: string;
-};
 
 export type KbSource = "isa" | "isa_lce" | "law" | "bfn" | "firm";
 

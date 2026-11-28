@@ -92,6 +92,8 @@ export const UploadRefSchema = z.object({
   filename: z.string().max(255).optional(),
 });
 
+export type UploadRef = z.infer<typeof UploadRefSchema>;
+
 export const ClientResultBlockSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string().max(200_000) }),
   UploadRefSchema,

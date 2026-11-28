@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #1f4e79;
+  --color-accent-dark: #163a5a;
+  --color-accent-light: #e8eef5;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-gray-50 text-gray-900 text-[13px] antialiased; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.md p { margin: 0.35rem 0; }
+.md ul { list-style: disc; padding-left: 1.2rem; margin: 0.35rem 0; }
+.md ol { list-style: decimal; padding-left: 1.2rem; margin: 0.35rem 0; }
+.md h1, .md h2, .md h3 { font-weight: 600; margin: 0.6rem 0 0.25rem; }
+.md h1 { font-size: 1rem; } .md h2 { font-size: 0.95rem; } .md h3 { font-size: 0.9rem; }
+.md table { border-collapse: collapse; margin: 0.4rem 0; font-size: 12px; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid #d1d5db; padding: 2px 6px; text-align: left; vertical-align: top; }
+.md th { background: #f3f4f6; }
+.md code { background: #f3f4f6; padding: 0 3px; border-radius: 3px; font-size: 12px; }
+.md pre { background: #f3f4f6; padding: 6px; border-radius: 4px; overflow-x: auto; }
+.md em { color: #4b5563; }
