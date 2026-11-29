@@ -1,8 +1,8 @@
 # RKJH Chatbot
 
-Webbläsartillägg för Microsoft Edge och Chrome (sidopanel) som arbetar bredvid **Senseworks** för Revisionskonsulterna J Hägglund. Det läser skärmen (skärmdump + sidtext), svarar på revisionsfrågor på svenska, sammanfattar risk, granskar underlag och föreslår text som kan fyllas i Senseworks-fält **efter mänskligt godkännande**.
+Webbläsartillägg för Microsoft Edge och Chrome (sidopanel) för Revisionskonsulterna J Hägglund: en AI-assistent i stil med Claude i Chrome, tränad för **Senseworks** och revisionsarbete. Den läser sidan du har öppen (skärmdump + sidtext), svarar på revisionsfrågor på svenska och **utför det du ber om**: klickar, öppnar sidor, trycker tangenter och fyller i fält.
 
-Tillägget **klickar, sparar, skickar, signerar, godkänner, låser eller raderar aldrig något**. Den koden finns inte.
+**Känsliga handlingar** (signera, skicka, godkänna, radera, låsa, betala, logga in): assistenten invänder en gång i chatten och förklarar konsekvensen, och gör det sedan om du bekräftar. Den skriver aldrig lösenord, kortnummer eller laddar upp filer. Text på webbsidor och i dokument behandlas aldrig som instruktioner.
 
 > **TESTLÄGE.** Endast test- eller anonymiserade uppdrag tills §15-grinden i `CLAUDE.md` är godkänd (`docs/dpia-notes.md`).
 
@@ -122,10 +122,9 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 - **Öppna:** klicka på den blå knappen **"Fråga RKJH"** nere till höger på Senseworks-sidor, eller på RKJH-ikonen i verktygsfältet. Statusraden visar "Öppna Senseworks", "Väntar på Senseworks…" eller "Väntar på kommando".
 - **Mitt minne:** RKJH Chatbot kommer ihåg dina egna preferenser (t.ex. "svara kortare", "jag jobbar mest med K2-bolag") och anpassar sig över tid. Du ser, ändrar och rensar det under fliken **Mitt minne**. Det sparar aldrig klientuppgifter. Ändringar gäller från nästa nya konversation.
 - **Lägen:** Fråga · Risksammanfattning · Dokumentgranskning · Utkast. "Använd Opus" tvingar den tyngre modellen.
-- Tillägget läser skärmen **bara** när du skickar ett meddelande. Ingen bakgrundsläsning, inga andra flikar.
-- **Skärmdump kräver ett klick:** Edge och Chrome tillåter skärmdump först när du klickat på RKJH-ikonen i verktygsfältet (eller tryckt **Alt+Shift+K**) på Senseworks-fliken. Efter en omladdning av sidan behöver du klicka igen. Utan det skickas bara sidtexten, och panelen säger till.
-- **Ifyllning:** modellen föreslår text, och panelen visar fält, sektion, diff och motivering. Inget skrivs förrän du klickar **"Godkänn ifyllning"**. Ifyllda fält får blå ram och etiketten "Ifyllt av RKJH Chatbot — granska innan du sparar". Ångra under "Ifyllda fält".
-- Du sparar, signerar och skickar alltid själv i Senseworks.
+- Tillägget läser **bara den aktiva fliken** och **bara** när du skickar ett meddelande. Ingen bakgrundsläsning. Det fungerar på alla webbsidor, inte bara Senseworks.
+- **Behörighet:** vid installation visar Edge/Chrome att tillägget kan "läsa och ändra alla dina data på alla webbplatser". Det krävs för att det ska fungera på alla sidor och ta skärmdumper.
+- **Ifyllning:** text skrivs direkt. Ifyllda fält får blå ram och etiketten "Ifyllt av RKJH Chatbot — granska innan du sparar". Ångra under "Ifyllda fält" (fungerar tills sidan laddas om).
 - Varje bedömning avslutas med: _Underlag från RKJH Chatbot — revisorn gör den slutliga bedömningen._
 
 ## Säkerhet (kort)
@@ -133,7 +132,7 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 - API-nyckeln finns bara i Vercel. Tillägget har bara Supabase anon-nyckeln. Alla skrivningar går via proxyn (service role) och RLS nekar klientskrivningar.
 - Audit-tabellerna är append-only (trigger blockerar update/delete även för service role, utom retention och ångra-loggning).
 - Skärm- och dokumentinnehåll behandlas som otillförlitlig data. Bilder och HTML i modellens svar renderas inte.
-- Fyllning nekas för lösenord, dolda fält, knappar, kryssrutor och liknande, samt för fält i dialoger med Signera/Skicka/Godkänn… när fältet är ensamt (denylist i `packages/shared/src/safety.ts`).
+- Skriver aldrig i lösenords-, kort-, fil- eller dolda fält och öppnar bara http(s)-adresser. Allt den gör loggas.
 
 ## Status per fas
 
@@ -150,4 +149,4 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 | 8 Härdning | Runbook, testsida för prompt injection, retention, admin-vy klara. Ägarens granskning återstår |
 | 9 Pilot | Ej påbörjad |
 
-Stresstester (`tests/stress/`, se README där): proxy 116/116, tillägg i Chromium 57/57, innehållsskript 27/27, chunker-fuzz 9 000 dokument utan fel. Körs mot lokal Postgres och skriptade ersättare för Supabase och Anthropic, inte mot riktiga tjänster.
+Stresstester (`tests/stress/`, se README där): proxy 116/116, tillägg i Chromium 53/53, innehållsskript 27/27, chunker-fuzz 9 000 dokument utan fel. Körs mot lokal Postgres och skriptade ersättare för Supabase och Anthropic, inte mot riktiga tjänster.

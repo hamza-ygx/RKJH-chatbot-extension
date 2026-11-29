@@ -93,7 +93,7 @@ await page.evaluate(() => ((window as any).__ev = []) && ["keydown", "keypress",
 const snap = (await send({ type: "snapshot", scope: "page" })).snapshot;
 const el = (name: string) => snap.elements.find((e: any) => e.name === name);
 const prep = async (name: string) => { const e = el(name); if (!e) return { missing: name }; return send({ type: "prepare_fill", ref: e.ref, text: "Test", mode: "replace" }); };
-check("C3 lone field next to row-level 'Ta bort' is blocked (conservative)", (await prep("Ensam anteckning")).reason === "denylist");
+check("C3 autonomous: lone field next to 'Ta bort' is fillable", (await prep("Ensam anteckning")).ok === true);
 check("C3 two fields + Signera in form → allowed (spec: only-field rule)", (await prep("Fält A")).ok === true);
 check("C3 disabled textarea → not_editable", (await prep("Inaktiverat")).reason === "not_editable");
 check("C3 readonly textarea → not_editable", (await prep("Skrivskyddat")).reason === "not_editable");
@@ -101,7 +101,7 @@ check("C3 email input → not_editable", (await prep("E-post")).reason === "not_
 check("C3 cc-number input → not_editable", (await prep("Kortnummer")).reason === "not_editable");
 check("C3 number without amount hint → not_editable", (await prep("Antal")).reason === "not_editable");
 check("C3 aria-readonly editor → not_editable", (await prep("Skrivskyddad editor")).reason === "not_editable");
-check("C3 deeply nested field in div modal with role=button Bekräfta → denylist", (await prep("Djup signering")).reason === "denylist");
+check("C3 autonomous: field in sign dialog is fillable", (await prep("Djup signering")).ok === true);
 check("C3 cc value never in snapshot", !JSON.stringify(snap).includes("4111111111111111"));
 const pm = el("ProseMirror-liknande");
 const p1 = await send({ type: "prepare_fill", ref: pm.ref, text: "Ersatt innehåll i editorn.", mode: "replace" });

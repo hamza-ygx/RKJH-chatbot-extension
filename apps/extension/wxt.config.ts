@@ -21,12 +21,12 @@ export default defineConfig({
   }),
   manifest: {
     name: "RKJH Chatbot",
-    description: "AI-stöd för revisorer bredvid Senseworks. Läser skärmen, föreslår text — klickar och sparar aldrig.",
+    description: "AI-assistent för revisorer: läser, klickar och skriver på webbsidor, tränad för Senseworks och revision.",
     default_locale: undefined,
     key: extensionKey(),
     minimum_chrome_version: "116",
     permissions: ["sidePanel", "storage", "activeTab", "scripting", "tabs"],
-    host_permissions: ["https://senseworks.app/*", "https://*.senseworks.app/*"],
+    host_permissions: ["<all_urls>"],
     action: { default_title: "RKJH Chatbot" },
     commands: {
       _execute_action: {

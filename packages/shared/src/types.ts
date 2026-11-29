@@ -22,7 +22,7 @@ export type PageSnapshot = {
   capturedAt: string;
 };
 
-export type ClientToolName = "read_screen" | "scroll_page" | "read_document" | "fill_field";
+export type ClientToolName = "read_screen" | "scroll_page" | "read_document" | "fill_field" | "click" | "navigate" | "press_key";
 export type ServerToolName = "search_knowledge" | "save_memory";
 export type ToolName = ClientToolName | ServerToolName;
 
@@ -31,12 +31,16 @@ export const CLIENT_TOOLS: readonly ClientToolName[] = [
   "scroll_page",
   "read_document",
   "fill_field",
+  "click",
+  "navigate",
+  "press_key",
 ];
 export const SERVER_TOOLS: readonly ServerToolName[] = ["search_knowledge", "save_memory"];
 
 export type FillBlockReason = "not_editable" | "denylist" | "stale_ref" | "autosave_batch_disabled";
 
 export type FillResult =
+  | { status: "filled"; ref: string; label: string; before: string; after: string }
   | { status: "approved_and_filled"; ref: string; label: string }
   | { status: "rejected_by_user"; comment?: string }
   | { status: "blocked"; reason: FillBlockReason }

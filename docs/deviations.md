@@ -27,6 +27,8 @@ Per §2.12, where current docs or platform limits contradict the spec, the docs 
 | 19 | §3.9 Side panel enabled only on senseworks.app | Panel enabled on all tabs; outside Senseworks it only shows status and an "Öppna Senseworks" button. Floating launcher on Senseworks pages opens the panel | Owner request (decision 21): clicking the icon elsewhere did nothing, so users thought it was broken. No host permission was added; nothing outside senseworks.app is read |
 | 20 | — (new) | Personal user memory (`user_memory`, `memory_events`, `save_memory` server tool, `/api/memory`) | Owner request (decision 22). Snapshot frozen per conversation in `conversations.memory_snapshot` so the system prompt stays byte-identical within a conversation (caching, thinking-block check). Notes with instruction words, links, amounts, personnummer or emails are rejected; 4,000-char cap |
 
+| 21 | §3.1, 3.3, 3.4, 3.5, 3.9 (no clicks, approval before fills, Senseworks only) | Autonomous agent on any website: `click`, `navigate`, `press_key`, immediate `fill_field`; host permission `<all_urls>`; launcher only on Senseworks domains | Owner decision 23 after one pushback (prompt injection, professional responsibility, data leaving the firm). Sensitive actions get one pushback in chat (prompt rule). Code floor: no password/card/file/hidden fields, only http(s) navigation, page text never instructions, everything logged in `tool_calls`/`fill_events`. With `<all_urls>` screenshots no longer need the activeTab click (deviation 18 obsolete) |
+
 ## Unverified from the build environment
 
 The cloud build container could not reach these, so they are untested end to end:

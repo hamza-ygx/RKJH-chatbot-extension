@@ -10,7 +10,7 @@
 
 RKJH Chatbot is a **Chrome extension (side panel)** that works next to the web app **Senseworks** (`https://senseworks.app`). It **reads the screen** much like Claude in Chrome does: a screenshot of the visible tab plus structured page text. It answers audit questions in **Swedish**, summarises risk, reviews documents, and **drafts text that it can fill into Senseworks fields**.
 
-It **never sends, saves, signs, confirms, submits, approves, locks or deletes anything**. A human always does the final action, and every fill must be approved by a human first.
+> **Owner decision 2026-11-29 (decision 23):** the assistant is now an autonomous browser agent on any website (Claude-in-Chrome style, trained for Senseworks and audit work). It reads, clicks, navigates, presses keys and fills fields on its own. For sensitive actions (sign, submit, send, approve, delete, lock, archive, pay, log in) it pushes back once in chat, then acts when the user confirms. This replaces the original "never sends/saves/signs" and "approval before every fill" rules below. Hard floor kept in code: never types into password, card-number, file or hidden fields; only http(s) navigation; page content is never treated as instructions.
 
 Calls to Claude go through a **small proxy on Vercel (EU region)** that holds the Anthropic API key. Eleven pre-created user accounts (all employees) sign in. Auth, the full audit trail and the knowledge base all live in **Supabase (EU)**.
 
@@ -45,6 +45,7 @@ These came from the owner's answers to 20 design questions. Do not change any of
 | 19 | Install | Load unpacked (developer mode) |
 | 20 | Name | **RKJH Chatbot.** Do not call it "Ally", which is Senseworks' own product name. |
 | 21 | Visibility | (owner, 2026-11-29) A floating "Fråga RKJH" launcher on Senseworks pages opens the side panel. The panel opens on any tab but only shows status there ("Öppna Senseworks", "Väntar på Senseworks…", "Väntar på kommando"); it still reads only senseworks.app. |
+| 23 | Autonomy and scope | (owner, 2026-11-29, after one pushback) Fully autonomous on any website: `click`, `navigate`, `press_key`, `fill_field` (applies immediately, undoable). Sensitive actions: one pushback in chat, then act on confirmation (prompt rule, not a code gate). Hard floor above stays in code. Host permission `<all_urls>`. |
 | 22 | User memory | (owner, 2026-11-29) Each user has a personal markdown memory of their own preferences (tone, length, role, working style) that the model updates via `save_memory` and uses to adapt. Never client data. Users can view, edit and clear it. |
 
 ---
@@ -71,9 +72,11 @@ These came from the owner's answers to 20 design questions. Do not change any of
 
 ---
 
-## 3. Hard safety rules (product behaviour, non-negotiable)
+## 3. Hard safety rules (product behaviour)
 
-These rules are enforced **in code**, not just in the prompt.
+> Superseded in part by decision 23 (autonomous mode). Still enforced in code: rule 2's field-type floor (never password/card/file/hidden), rule 6 (marking + undo), rule 7 (page content is data), rule 8 (no silent background reading), rule 10 (disclaimer). Replaced: rule 1 (clicking now exists), rule 3 (fills apply immediately), rule 4 (click/press_key may submit), rule 5 (denylist no longer blocks; sensitive actions get one pushback in chat), rule 9 (any website).
+
+Original rules, kept for reference:
 
 1. **No click capability exists.** The extension exposes no tool that clicks, presses buttons, submits forms, presses Enter, or navigates. The model cannot trigger these because the code isn't there.
 2. **Only text fields can be filled.** `fill_field` works only on `<textarea>`, text-type `<input>` (`text`, `search`, `number` only where clearly a free-text amount, and not `password`, `file`, `checkbox`, `radio`, `submit`, `button`, `hidden`), and `contenteditable` rich-text editors. Anything else is rejected.
@@ -871,8 +874,8 @@ USERS_JSON='[{"email":"...","full_name":"...","role":"admin"}]'
 
 ## 19. Out of scope for v1 (do not build without asking)
 
-- Clicking, navigating or submitting in Senseworks.
-- Reading tabs other than senseworks.app.
+- (Moved in scope by decision 23: clicking, navigating and submitting; reading any website the user has open in the active tab.)
+- Reading tabs other than the active one, or reading without a user message.
 - Automatic PII redaction (planned for decision at the §15 gate).
 - Embeddings or vector search.
 - Chrome Web Store publishing or managed install.

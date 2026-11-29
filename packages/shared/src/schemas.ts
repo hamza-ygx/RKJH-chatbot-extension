@@ -17,6 +17,21 @@ export const ReadDocumentInput = z.object({
   ref: z.string().max(32),
 });
 
+export const ClickInput = z.object({
+  ref: z.string().max(32),
+  reason: z.string().max(500).describe("Kort förklaring som visas för användaren"),
+});
+
+export const NavigateInput = z.object({
+  url: z.string().max(4096).optional().describe("Fullständig http(s)-adress att öppna i aktiv flik"),
+  action: z.enum(["back", "forward", "reload"]).optional().describe("Bakåt, framåt eller ladda om i stället för url"),
+});
+
+export const PressKeyInput = z.object({
+  key: z.enum(["Enter", "Tab", "Escape", "ArrowDown", "ArrowUp"]),
+  ref: z.string().max(32).optional().describe("Element som ska få tangenten (annars fokuserat element)"),
+});
+
 export const FillFieldInput = z.object({
   ref: z.string().max(32),
   text: z.string().max(20000),
@@ -46,7 +61,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
   {
     name: "read_screen",
     description:
-      "Hämtar skärmdump och strukturerad sidtext från aktiv Senseworks-flik. Använd innan du svarar om något som visas.",
+      "Hämtar skärmdump och strukturerad sidtext från aktiv flik (Senseworks eller annan webbsida). Använd innan du svarar om något som visas eller innan du klickar.",
     schema: ReadScreenInput,
   },
   {
@@ -56,14 +71,30 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: "read_document",
-    description: "Läser ett underlag (PDF/bild) som länkas eller visas i Senseworks.",
+    description: "Läser ett underlag (PDF/bild) som länkas eller visas på aktiv sida.",
     schema: ReadDocumentInput,
   },
   {
     name: "fill_field",
     description:
-      "Föreslår text till ett redigerbart textfält. Kräver mänskligt godkännande innan texten skrivs in. Kan aldrig spara eller skicka.",
+      "Skriver text direkt i ett redigerbart textfält på aktiv sida (ersätt eller lägg till). Fältet markeras och kan ångras av användaren. Skriver aldrig i lösenords-, kort- eller filfält.",
     schema: FillFieldInput,
+  },
+  {
+    name: "click",
+    description:
+      "Klickar på ett element (knapp, länk, flik, meny, kryssruta) med ref från senaste read_screen. Läs skärmen igen efteråt för att se resultatet.",
+    schema: ClickInput,
+  },
+  {
+    name: "navigate",
+    description: "Öppnar en http(s)-adress i aktiv flik, eller går bakåt/framåt/laddar om. Läs skärmen efteråt.",
+    schema: NavigateInput,
+  },
+  {
+    name: "press_key",
+    description: "Trycker en tangent (Enter, Tab, Escape, pil upp/ned) i ett fält, t.ex. Enter för att söka.",
+    schema: PressKeyInput,
   },
   {
     name: "search_knowledge",
@@ -93,6 +124,9 @@ export const TOOL_INPUT_SCHEMAS = {
   scroll_page: ScrollPageInput,
   read_document: ReadDocumentInput,
   fill_field: FillFieldInput,
+  click: ClickInput,
+  navigate: NavigateInput,
+  press_key: PressKeyInput,
   search_knowledge: SearchKnowledgeInput,
   save_memory: SaveMemoryInput,
 } as const;

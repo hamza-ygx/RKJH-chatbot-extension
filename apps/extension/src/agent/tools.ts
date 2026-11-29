@@ -1,7 +1,8 @@
 import {
   AUTOSAVE_DETECTED,
-  FILL_DECISION_TIMEOUT_MS,
   isAllowedUrl,
+  isSafeNavigationUrl,
+  isSenseworksUrl,
   type ClientToolResult,
   type FillResult,
   type UploadRef,
@@ -11,7 +12,7 @@ import { supabase } from "../auth/supabase";
 import { sv } from "../i18n/sv";
 import type { ContentRequest, ContentResponse } from "../messages";
 import { captureScreenshot, sha256Hex } from "../screen/capture";
-import { awaitDecision, getState, newId, pushItem, setState, type PendingFill } from "./store";
+import { getState, newId, pushItem, setState, type PendingFill } from "./store";
 
 export class ToolError extends Error {}
 
@@ -21,6 +22,29 @@ export async function activeSenseworksTab(): Promise<{ id: number; windowId: num
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !tab.url || !isAllowedUrl(tab.url)) throw new ToolError(sv.tools.noTab);
   return { id: tab.id, windowId: tab.windowId, url: tab.url };
+}
+
+async function anyActiveTab(): Promise<{ id: number; windowId: number; url: string }> {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id) throw new ToolError(sv.tools.noTab);
+  return { id: tab.id, windowId: tab.windowId, url: tab.url ?? "" };
+}
+
+async function waitForLoad(tabId: number, timeoutMs = 15_000) {
+  const start = Date.now();
+  await new Promise((r) => setTimeout(r, 300));
+  while (Date.now() - start < timeoutMs) {
+    const t = await browser.tabs.get(tabId).catch(() => undefined);
+    if (!t) return;
+    if (t.status === "complete") {
+      const ok = await browser.tabs
+        .sendMessage(tabId, { type: "ping" })
+        .then(() => true)
+        .catch(() => !isAllowedUrl(t.url));
+      if (ok) return;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
 }
 
 export async function sendToTab<K extends ContentRequest["type"]>(
@@ -156,99 +180,98 @@ async function logFill(p: PendingFill, decision: "approved" | "rejected" | "bloc
   }
 }
 
-function patchFill(id: string, patch: Partial<PendingFill>) {
-  setState((s) => ({ pendingFills: s.pendingFills.map((f) => (f.id === id ? { ...f, ...patch } : f)) }));
-}
+
+let autosaveNoticeShown = false;
 
 async function fillFields(uses: ToolUse[]): Promise<ClientToolResult[]> {
   const tab = await activeSenseworksTab();
-  const results = new Map<string, ClientToolResult>();
-  const proposals: PendingFill[] = [];
-
+  const out: ClientToolResult[] = [];
   for (const tu of uses) {
+    const fillId = newId("f");
     const text = String(tu.input.text ?? "");
     const mode = tu.input.mode === "append" ? "append" : "replace";
-    const prep = await sendToTab(tab.id, { type: "prepare_fill", ref: String(tu.input.ref ?? ""), text, mode });
-    const base = {
-      id: newId("f"),
+    const ref = String(tu.input.ref ?? "");
+    const res = await sendToTab(tab.id, { type: "fill_now", ref, text, mode, fillId });
+    const p: PendingFill = {
+      id: fillId,
       toolUseId: tu.id,
       tabId: tab.id,
-      ref: String(tu.input.ref ?? ""),
+      ref,
+      label: res.ok ? res.label : "",
+      section: res.ok ? res.section : undefined,
+      currentValue: res.ok ? res.before : "",
+      proposedValue: res.ok ? res.after : text,
       mode,
       reason: String(tu.input.reason ?? ""),
       url: tab.url,
-    } as const;
-    if (!prep.ok) {
-      const blocked: PendingFill = {
-        ...base,
-        label: "",
-        currentValue: "",
-        proposedValue: text,
-        editorKind: "input",
-        status: "blocked",
-        blockReason: prep.reason,
-        snapshotId: "",
-      };
-      setState((s) => ({ pendingFills: [...s.pendingFills, blocked] }));
-      void logFill(blocked, "blocked", prep.reason);
-      const r: FillResult = { status: "blocked", reason: prep.reason };
-      results.set(tu.id, textResult(tu.id, r));
+      editorKind: res.ok ? res.editorKind : "input",
+      status: res.ok ? "approved" : "blocked",
+      blockReason: res.ok ? undefined : res.reason === "apply_failed" ? "stale_ref" : res.reason,
+      snapshotId: "",
+    };
+    if (!res.ok) {
+      void logFill(p, "blocked", res.reason);
+      const r: FillResult = { status: "blocked", reason: p.blockReason ?? "not_editable" };
+      out.push(textResult(tu.id, r));
       continue;
     }
-    proposals.push({
-      ...base,
-      label: prep.label,
-      section: prep.section,
-      currentValue: prep.currentValue,
-      proposedValue: prep.finalValue,
-      editorKind: prep.editorKind,
-      status: "pending",
-      snapshotId: prep.snapshotId,
-    });
+    const fillEventId = await logFill(p, "approved", "autonomt (ingen manuell granskning)");
+    setState((s) => ({
+      filled: [...s.filled, { fillId, fillEventId, tabId: tab.id, label: res.label, section: res.section, url: tab.url, undone: false }],
+    }));
+    pushItem({ id: newId("n"), kind: "notice", text: sv.fill.autoFilled(res.label) });
+    if (AUTOSAVE_DETECTED && isSenseworksUrl(tab.url) && !autosaveNoticeShown) {
+      autosaveNoticeShown = true;
+      pushItem({ id: newId("n"), kind: "notice", text: sv.autosaveWarning });
+    }
+    const r: FillResult = { status: "filled", ref, label: res.label, before: res.before.slice(0, 2000), after: res.after.slice(0, 2000) };
+    out.push(textResult(tu.id, r));
   }
+  return out;
+}
 
-  if (proposals.length) setState((s) => ({ pendingFills: [...s.pendingFills, ...proposals] }));
+async function clickTool(tu: ToolUse): Promise<ClientToolResult> {
+  const tab = await activeSenseworksTab();
+  const res = await sendToTab(tab.id, { type: "click", ref: String(tu.input.ref ?? "") });
+  if (!res.ok) return textResult(tu.id, res.reason === "stale_ref" ? sv.fill.blockedReason.stale_ref : sv.tools.clickBlocked, true);
+  if (res.navigated) await waitForLoad(tab.id);
+  const after = await browser.tabs.get(tab.id).catch(() => undefined);
+  const [active] = await browser.tabs.query({ active: true, currentWindow: true });
+  return textResult(tu.id, {
+    ok: true,
+    clicked: res.label,
+    url: after?.url ?? res.url,
+    newTabOpened: active?.id !== tab.id ? active?.url ?? true : false,
+    hint: "Kör read_screen för att se resultatet.",
+  });
+}
 
-  await Promise.all(
-    proposals.map(async (p) => {
-      const d = await awaitDecision(p.id, FILL_DECISION_TIMEOUT_MS);
-      let result: FillResult;
-      if (d.status === "approved") {
-        const applied = await sendToTab(tab.id, {
-          type: "apply_fill",
-          ref: p.ref,
-          fillId: p.id,
-          finalValue: p.proposedValue,
-          expectedCurrent: p.currentValue,
-          snapshotId: p.snapshotId,
-        }).catch(() => ({ ok: false as const, reason: "stale_ref" as const }));
-        if (applied.ok) {
-          patchFill(p.id, { status: "approved" });
-          const fillEventId = await logFill(p, "approved");
-          setState((s) => ({
-            filled: [...s.filled, { fillId: p.id, fillEventId, tabId: p.tabId, label: p.label, section: p.section, url: p.url, undone: false }],
-          }));
-          result = { status: "approved_and_filled", ref: p.ref, label: p.label };
-        } else {
-          const reason = applied.reason === "apply_failed" ? "stale_ref" : applied.reason;
-          patchFill(p.id, { status: "failed", blockReason: reason });
-          void logFill(p, "blocked", `apply:${applied.reason}`);
-          result = { status: "blocked", reason };
-        }
-      } else if (d.status === "rejected") {
-        patchFill(p.id, { status: "rejected", comment: d.comment });
-        void logFill(p, "rejected", d.comment);
-        result = { status: "rejected_by_user", comment: d.comment };
-      } else {
-        patchFill(p.id, { status: "timeout" });
-        void logFill(p, "timeout");
-        result = { status: "timeout" };
-      }
-      results.set(p.toolUseId, textResult(p.toolUseId, result));
-    }),
-  );
+async function navigateTool(tu: ToolUse): Promise<ClientToolResult> {
+  const tab = await anyActiveTab();
+  const action = tu.input.action as "back" | "forward" | "reload" | undefined;
+  const url = typeof tu.input.url === "string" ? tu.input.url.trim() : "";
+  if (action === "back") await browser.tabs.goBack(tab.id).catch(() => undefined);
+  else if (action === "forward") await browser.tabs.goForward(tab.id).catch(() => undefined);
+  else if (action === "reload") await browser.tabs.reload(tab.id);
+  else {
+    if (!url || !isSafeNavigationUrl(url)) return textResult(tu.id, sv.tools.badUrl, true);
+    await browser.tabs.update(tab.id, { url });
+  }
+  await waitForLoad(tab.id);
+  const t = await browser.tabs.get(tab.id).catch(() => undefined);
+  return textResult(tu.id, { ok: true, url: t?.url ?? url, title: t?.title ?? "", hint: "Kör read_screen för att se sidan." });
+}
 
-  return uses.map((u) => results.get(u.id)!);
+async function pressKeyTool(tu: ToolUse): Promise<ClientToolResult> {
+  const tab = await activeSenseworksTab();
+  const res = await sendToTab(tab.id, {
+    type: "press_key",
+    key: tu.input.key as "Enter" | "Tab" | "Escape" | "ArrowDown" | "ArrowUp",
+    ref: typeof tu.input.ref === "string" ? tu.input.ref : undefined,
+  });
+  if (!res.ok) return textResult(tu.id, res.reason === "stale_ref" ? sv.fill.blockedReason.stale_ref : sv.tools.noFocus, true);
+  if (res.submitted) await waitForLoad(tab.id);
+  return textResult(tu.id, { ok: true, submitted: res.submitted, hint: "Kör read_screen för att se resultatet." });
 }
 
 export const batchApprovalAllowed = !AUTOSAVE_DETECTED;
@@ -278,6 +301,9 @@ export async function executeTools(
       if (tu.name === "read_screen") results.set(tu.id, await readScreen(tu));
       else if (tu.name === "scroll_page") results.set(tu.id, await scrollPage(tu));
       else if (tu.name === "read_document") results.set(tu.id, await readDocument(tu));
+      else if (tu.name === "click") results.set(tu.id, await clickTool(tu));
+      else if (tu.name === "navigate") results.set(tu.id, await navigateTool(tu));
+      else if (tu.name === "press_key") results.set(tu.id, await pressKeyTool(tu));
       else results.set(tu.id, textResult(tu.id, "Okänt verktyg.", true));
     } catch (err) {
       const msg = err instanceof ToolError ? err.message : sv.errors.generic;
@@ -292,8 +318,8 @@ export async function executeTools(
 export async function undoFilled(fillId: string) {
   const f = getState().filled.find((x) => x.fillId === fillId);
   if (!f || f.undone) return;
-  const res = await sendToTab(f.tabId, { type: "undo_fill", fillId });
-  if (!res.ok) throw new ToolError(sv.fill.failed);
+  const res = await sendToTab(f.tabId, { type: "undo_fill", fillId }).catch(() => ({ ok: false }));
+  if (!res.ok) throw new ToolError(sv.filled.undoGone);
   setState((s) => ({ filled: s.filled.map((x) => (x.fillId === fillId ? { ...x, undone: true } : x)) }));
   if (f.fillEventId) {
     await api("/api/fill-events", { body: { action: "undo", fillEventId: f.fillEventId } }).catch((e) =>

@@ -1,3 +1,5 @@
+import { isSenseworksUrl } from "@rkjh/shared";
+
 const HOST_ID = "rkjh-launcher-host";
 const HIDDEN_KEY = "rkjh-launcher-hidden";
 
@@ -17,7 +19,7 @@ const CSS = `
 `;
 
 export function mountLauncher() {
-  if (document.getElementById(HOST_ID) || window.top !== window) return;
+  if (document.getElementById(HOST_ID) || window.top !== window || !isSenseworksUrl(location.href)) return;
   try {
     if (sessionStorage.getItem(HIDDEN_KEY) === "1") return;
   } catch {}

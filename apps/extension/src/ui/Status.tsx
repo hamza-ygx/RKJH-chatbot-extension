@@ -1,4 +1,4 @@
-import { isAllowedUrl } from "@rkjh/shared";
+import { isAllowedUrl, SENSEWORKS_HOME } from "@rkjh/shared";
 import { useEffect, useState } from "react";
 import { useStore } from "../agent/store";
 import { sv } from "../i18n/sv";
@@ -23,11 +23,13 @@ export function useTabState(): TabState {
   const [state, setState] = useState<TabState>("loading");
   useEffect(() => {
     let alive = true;
+    let seq = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const refresh = async () => {
       clearTimeout(retry);
+      const mine = ++seq;
       const s = await computeState();
-      if (!alive) return;
+      if (!alive || mine !== seq) return;
       setState(s);
       if (s === "loading") retry = setTimeout(() => void refresh(), 1500);
     };
@@ -66,7 +68,7 @@ export function StatusBar() {
           <button
             type="button"
             className="ml-auto shrink-0 rounded bg-accent px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-accent-dark"
-            onClick={() => void browser.tabs.create({ url: "https://senseworks.app/" })}
+            onClick={() => void browser.tabs.create({ url: SENSEWORKS_HOME })}
           >
             {sv.status.openSenseworks}
           </button>

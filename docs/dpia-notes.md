@@ -15,6 +15,7 @@ The owner confirms each item in writing below (name, date). Only then may the te
 | Retention periods confirmed: media `RETENTION_DAYS_MEDIA` = 90, text `RETENTION_DAYS_TEXT` = 3650 | | |
 | Sub-processor list updated: Anthropic (US), Vercel (EU region arn1, US company), Supabase (EU region) | | |
 | Incident response contact and process filled in (`docs/runbook.md`) | | |
+| Autonomous mode (decision 23): the assistant reads any website open in the active tab when asked and can click, submit and type there. Assess: prompt-injection risk from client documents and web pages, data from non-Senseworks sites (e-mail, banks, client portals) sent to Anthropic, and who is responsible for actions it takes (signing/approving is the auditor's act) | | |
 | User memory: personal data about employees (preferences, working style) stored in `user_memory`; employees informed; retention decided (currently kept until the user clears it or the account is removed) | | |
 
 ## Data flows (for the DPIA)

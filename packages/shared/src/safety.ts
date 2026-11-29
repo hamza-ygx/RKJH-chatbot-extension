@@ -37,14 +37,33 @@ export const NUMBER_FREE_TEXT_HINTS: readonly string[] = ["belopp", "amount", "s
 
 export const AUTOSAVE_DETECTED = true;
 
-export const ALLOWED_HOST_PATTERNS: readonly RegExp[] = [
-  /^https:\/\/senseworks\.app(\/|$)/,
-  /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.senseworks\.app(\/|$)/,
+export const SENSEWORKS_HOST_PATTERNS: readonly RegExp[] = [
+  /^https:\/\/([a-z0-9-]+\.)*senseworks\.app(\/|$)/,
+  /^https:\/\/([a-z0-9-]+\.)*senseworks\.io(\/|$)/,
 ];
 
-export function isAllowedUrl(url: string | undefined | null): boolean {
+export const SENSEWORKS_HOME = "https://www.senseworks.io/sv/home";
+
+export function isSenseworksUrl(url: string | undefined | null): boolean {
   if (!url) return false;
-  return ALLOWED_HOST_PATTERNS.some((re) => re.test(url));
+  return SENSEWORKS_HOST_PATTERNS.some((re) => re.test(url));
+}
+
+export function isWebUrl(url: string | undefined | null): boolean {
+  return !!url && /^https?:\/\//i.test(url);
+}
+
+export function isAllowedUrl(url: string | undefined | null): boolean {
+  return isWebUrl(url);
+}
+
+export function isSafeNavigationUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 export function normaliseButtonText(text: string): string {

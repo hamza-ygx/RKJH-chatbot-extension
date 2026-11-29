@@ -6,7 +6,7 @@ import { mountLauncher, setLauncherVisible } from "../src/screen/launcher";
 import { accessibleName, DOC_HREF_RE, getSnapshotId, isDocumentRef, resolveRef, takeSnapshot } from "../src/screen/snapshot";
 
 export default defineContentScript({
-  matches: ["https://senseworks.app/*", "https://*.senseworks.app/*"],
+  matches: ["<all_urls>"],
   runAt: "document_idle",
   main() {
     const ownPrefix = browser.runtime.getURL("");
@@ -51,6 +51,12 @@ async function handle(msg: ContentRequest): Promise<ContentResponse[keyof Conten
     }
     case "fetch_document":
       return fetchDocument(msg.ref);
+    case "fill_now":
+      return fillNow(msg);
+    case "click":
+      return clickRef(msg.ref);
+    case "press_key":
+      return pressKey(msg);
     case "launcher":
       setLauncherVisible(msg.visible === true);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -141,6 +147,66 @@ function applyFill(msg: Extract<ContentRequest, { type: "apply_fill" }>): Conten
   if (!ok) return { ok: false, reason: "apply_failed" };
   markFilled(msg.fillId, el, f.kind, before);
   return { ok: true };
+}
+
+function fillNow(msg: Extract<ContentRequest, { type: "fill_now" }>): ContentResponse["fill_now"] {
+  const el = resolveRef(msg.ref);
+  if (!el) return { ok: false, reason: "stale_ref" };
+  const f = fillability(el);
+  if (!f.ok) return { ok: false, reason: "not_editable" };
+  const before = currentValue(el, f.kind);
+  const after = computeFinalValue(before, msg.text, msg.mode, f.kind);
+  if (!writeValue(el, f.kind, after)) return { ok: false, reason: "apply_failed" };
+  markFilled(msg.fillId, el, f.kind, before);
+  return { ok: true, label: accessibleName(el) || "(namnlöst fält)", section: sectionOf(el), before, after, editorKind: f.kind };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function clickRef(ref: string): Promise<ContentResponse["click"]> {
+  const el = resolveRef(ref);
+  if (!el) return { ok: false, reason: "stale_ref" };
+  if (el.tagName === "INPUT" && (el as HTMLInputElement).type === "file") return { ok: false, reason: "blocked" };
+  const label = accessibleName(el) || el.tagName.toLowerCase();
+  const startUrl = location.href;
+  el.scrollIntoView({ block: "center", inline: "center" });
+  await sleep(80);
+  const view = (el.ownerDocument.defaultView ?? window) as typeof window;
+  const r = el.getBoundingClientRect();
+  const base = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, view, button: 0 };
+  el.dispatchEvent(new view.PointerEvent("pointerover", { ...base, pointerType: "mouse" }));
+  el.dispatchEvent(new view.MouseEvent("mouseover", base));
+  el.dispatchEvent(new view.PointerEvent("pointerdown", { ...base, pointerType: "mouse", buttons: 1 }));
+  el.dispatchEvent(new view.MouseEvent("mousedown", { ...base, buttons: 1 }));
+  if (typeof el.focus === "function") el.focus({ preventScroll: true });
+  el.dispatchEvent(new view.PointerEvent("pointerup", { ...base, pointerType: "mouse" }));
+  el.dispatchEvent(new view.MouseEvent("mouseup", base));
+  el.click();
+  await sleep(700);
+  return { ok: true, label, url: location.href, navigated: location.href !== startUrl };
+}
+
+async function pressKey(msg: Extract<ContentRequest, { type: "press_key" }>): Promise<ContentResponse["press_key"]> {
+  const el = (msg.ref ? resolveRef(msg.ref) : (document.activeElement as HTMLElement | null)) ?? null;
+  if (msg.ref && !el) return { ok: false, reason: "stale_ref" };
+  if (!el || el === document.body) return { ok: false, reason: "no_target" };
+  const view = (el.ownerDocument.defaultView ?? window) as typeof window;
+  if (typeof el.focus === "function") el.focus({ preventScroll: true });
+  const init = { key: msg.key, code: msg.key, bubbles: true, cancelable: true, composed: true };
+  const down = new view.KeyboardEvent("keydown", init);
+  const proceed = el.dispatchEvent(down);
+  if (msg.key === "Enter") el.dispatchEvent(new view.KeyboardEvent("keypress", { ...init, charCode: 13, keyCode: 13 }));
+  el.dispatchEvent(new view.KeyboardEvent("keyup", init));
+  let submitted = false;
+  if (proceed && msg.key === "Enter" && el.tagName === "INPUT") {
+    const form = (el as HTMLInputElement).form;
+    if (form) {
+      form.requestSubmit();
+      submitted = true;
+    }
+  }
+  await sleep(600);
+  return { ok: true, submitted };
 }
 
 const DOC_TYPES: Record<string, string> = {

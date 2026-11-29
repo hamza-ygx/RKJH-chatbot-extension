@@ -84,6 +84,5 @@ export function denylisted(el: HTMLElement): boolean {
 export function fillability(el: HTMLElement): Fillability {
   const kind = baseKind(el);
   if (!kind) return { ok: false, reason: "not_editable" };
-  if (denylisted(el)) return { ok: false, reason: "denylist" };
   return { ok: true, kind };
 }

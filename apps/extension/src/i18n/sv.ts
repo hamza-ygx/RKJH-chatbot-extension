@@ -22,15 +22,15 @@ export const sv = {
     memory: "Mitt minne",
   },
   status: {
-    noTab: "Öppna Senseworks",
-    noTabHint: "Panelen läser bara senseworks.app.",
+    noTab: "Öppna en webbsida",
+    noTabHint: "T.ex. Senseworks.",
     openSenseworks: "Öppna Senseworks",
     loading: "Väntar på Senseworks…",
     ready: "Väntar på kommando",
     running: "Arbetar…",
   },
   greeting: (name: string) => `Hej ${name}! Väntar på kommando.`,
-  greetingHint: "Ställ en fråga om det som visas i Senseworks, eller välj ett läge ovan.",
+  greetingHint: "Be mig läsa, klicka, öppna eller fylla i på sidan du har öppen, eller ställ en revisionsfråga.",
   memory: {
     title: "Mitt minne",
     intro:
@@ -53,7 +53,7 @@ export const sv = {
   },
   useOpus: "Använd Opus",
   composer: {
-    placeholder: "Skriv en fråga om det som visas i Senseworks…",
+    placeholder: "Be RKJH läsa, klicka, fylla i eller svara på något…",
     send: "Skicka",
     cancel: "Avbryt",
     hint: "Enter skickar · Shift+Enter ny rad",
@@ -65,6 +65,9 @@ export const sv = {
     fill_field: "Förbereder ifyllning…",
     search_knowledge: "Söker i kunskapsbasen…",
     save_memory: "Uppdaterar ditt minne…",
+    click: "Klickar…",
+    navigate: "Öppnar sida…",
+    press_key: "Trycker tangent…",
     thinking: "Tänker…",
     uploading: "Laddar upp skärmdump…",
   },
@@ -91,6 +94,7 @@ export const sv = {
       autosave_batch_disabled: "Batch-godkännande är avstängt eftersom Senseworks sparar automatiskt.",
     },
     empty: "(tomt)",
+    autoFilled: (label: string) => `Fyllde i: ${label} (kan ångras under Ifyllda fält)`,
   },
   filled: {
     title: "Ifyllda fält",
@@ -98,6 +102,7 @@ export const sv = {
     show: "Visa",
     undo: "Ångra",
     undone: "Ångrad",
+    undoGone: "Kan inte ångra: sidan har laddats om eller fältet finns inte längre. Ändra texten direkt i fältet.",
   },
   conversations: {
     title: "Tidigare konversationer",
@@ -128,7 +133,10 @@ export const sv = {
     sources: { isa: "ISA", isa_lce: "ISA för LCE", law: "Lag", bfn: "BFN (K2/K3)", firm: "Byråns metodik" },
   },
   tools: {
-    noTab: "Ingen aktiv Senseworks-flik. Öppna Senseworks i den aktiva fliken.",
+    noTab: "Ingen webbsida i aktiv flik. Öppna en sida (t.ex. Senseworks) i den aktiva fliken.",
+    clickBlocked: "Det elementet kan inte klickas (t.ex. filuppladdning).",
+    badUrl: "Ogiltig adress. Bara http(s)-adresser kan öppnas.",
+    noFocus: "Inget fält har fokus. Ange ett ref eller klicka i fältet först.",
     noContentScript: "Kunde inte läsa sidan. Ladda om Senseworks-fliken och försök igen.",
     screenshotFailed: "Skärmdump kunde inte tas; endast sidtext skickades.",
     screenshotPermission:
