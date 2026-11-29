@@ -43,7 +43,7 @@ pnpm typecheck
    ```
 3. Authentication → Sign In / Providers: **stäng av "Allow new users to sign up"**. Sätt minsta lösenordslängd till 12. (`supabase/config.toml` gör samma sak lokalt.)
 4. Kontrollera att buckets `screens`, `documents`, `kb` finns och är privata (skapas av `0004_rls.sql`).
-5. Skapa de 6 kontona (1 admin, 5 användare). Lösenorden skrivs ut **en gång** i terminalen och sparas aldrig. Lämna ut dem muntligt eller via annan säker kanal.
+5. Skapa kontona (ett per anställd, 1 admin). Antingen i Supabase → Authentication → Users → Add user (Auto Confirm) och därefter en `profiles`-rad per användare, eller med skriptet nedan. Lösenorden skrivs ut **en gång** i terminalen och sparas aldrig. Lämna ut dem muntligt eller via annan säker kanal.
    ```bash
    SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<secret> \
    USERS_JSON='[{"email":"admin@rkjh.se","full_name":"Admin","role":"admin"}, …]' pnpm seed:users

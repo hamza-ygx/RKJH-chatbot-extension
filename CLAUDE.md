@@ -12,7 +12,7 @@ RKJH Chatbot is a **Chrome extension (side panel)** that works next to the web a
 
 It **never sends, saves, signs, confirms, submits, approves, locks or deletes anything**. A human always does the final action, and every fill must be approved by a human first.
 
-Calls to Claude go through a **small proxy on Vercel (EU region)** that holds the Anthropic API key. Six pre-created user accounts sign in. Auth, the full audit trail and the knowledge base all live in **Supabase (EU)**.
+Calls to Claude go through a **small proxy on Vercel (EU region)** that holds the Anthropic API key. Eleven pre-created user accounts (all employees) sign in. Auth, the full audit trail and the knowledge base all live in **Supabase (EU)**.
 
 **Phase 1 runs on test or anonymised engagements only.** Real client data stays blocked until the go-live gate in §15 has passed.
 
@@ -37,7 +37,7 @@ These came from the owner's answers to 20 design questions. Do not change any of
 | 11 | Personal data | Sent as-is. No automatic redaction in v1. Revisit at the §15 gate. |
 | 12 | Logging | Full audit trail: prompts, responses, tool calls, fills, screenshots |
 | 13 | Users | Small team |
-| 14 | Auth | **6 pre-created accounts**, each with its own email and password. No self-signup. |
+| 14 | Auth | **11 pre-created accounts** (all employees; owner changed this from 6 on 2026-11-29), each with its own email and password. No self-signup. |
 | 15 | Storage | Supabase, EU region (Stockholm `eu-north-1` if available, else Frankfurt `eu-central-1`) |
 | 16 | Vision | Screenshot + page text |
 | 17 | Stack | WXT + React + TypeScript |
@@ -478,7 +478,7 @@ Define these in `apps/proxy/lib/tools.ts`, shared with the extension through `pa
 
 - Supabase Auth, email + password. **Disable public sign-ups** in project settings, and enforce it in `config.toml` too.
 - `supabase/seed/create-users.ts`:
-  - Reads `USERS_JSON` from the local environment (never committed), for example `[{ "email": "...", "full_name": "...", "role": "admin" }, ...]` with **6 entries**: 1 `admin`, 5 `user`, unless the owner says otherwise.
+  - Reads `USERS_JSON` from the local environment (never committed), for example `[{ "email": "...", "full_name": "...", "role": "admin" }, ...]` with one entry per employee (11 as of 2026-11-29): 1 `admin`, the rest `user`, unless the owner says otherwise.
   - Generates a strong random password (≥ 20 chars) per user, creates the user via `auth.admin.createUser({ email_confirm: true })`, inserts the `profiles` row, and **prints the credentials once** to the terminal for out-of-band delivery. Passwords are never written to disk or the repo.
   - Is idempotent: it skips existing emails and never resets a password unless run with `--reset <email>`, which needs confirmation.
 - Password policy: at least 12 characters, enforced in Supabase settings. Optional MFA (TOTP) later.

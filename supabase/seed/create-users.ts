@@ -51,10 +51,8 @@ async function main() {
   const resetEmail = resetIdx >= 0 ? process.argv[resetIdx + 1]?.toLowerCase() : undefined;
 
   const admins = users.filter((u) => u.role === "admin").length;
-  if (!resetEmail && (users.length !== 6 || admins !== 1)) {
-    console.warn(
-      `Varning: specen anger 6 konton (1 admin, 5 user). USERS_JSON har ${users.length} konton och ${admins} admin.`,
-    );
+  if (!resetEmail && admins < 1) {
+    console.warn(`Varning: USERS_JSON har ingen admin (${users.length} konton).`);
   }
 
   const supabase = createClient(url, serviceKey, {
