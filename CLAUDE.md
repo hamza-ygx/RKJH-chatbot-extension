@@ -25,7 +25,7 @@ These came from the owner's answers to 20 design questions. Do not change any of
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Data scope | Test or anonymised engagements first. Real client data only after the §15 gate. |
-| 2 | Form factor | Chrome extension, Manifest V3, side panel UI |
+| 2 | Form factor | Chromium extension, Manifest V3, side panel UI. **Microsoft Edge is the firm's browser** (owner, 2026-11-29); Chrome also supported with the same build |
 | 3 | Data source | Read the screen like Claude in Chrome: visible-tab screenshot plus DOM/accessibility text. No official Senseworks API and no network interception. |
 | 4 | Model route | Anthropic API direct, through our own proxy |
 | 5 | Capabilities (v1) | Q&A on the current screen, risk summary, document review, drafting procedures and notes |
@@ -871,5 +871,5 @@ USERS_JSON='[{"email":"...","full_name":"...","role":"admin"}]'
 - Automatic PII redaction (planned for decision at the §15 gate).
 - Embeddings or vector search.
 - Chrome Web Store publishing or managed install.
-- Mobile, or other browsers.
+- Mobile, or non-Chromium browsers (Firefox, Safari).
 - Integrations with Fortnox, Visma or similar directly (Senseworks already does this).

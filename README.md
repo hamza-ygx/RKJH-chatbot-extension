@@ -1,6 +1,6 @@
 # RKJH Chatbot
 
-Chrome-tillägg (sidopanel) som arbetar bredvid **Senseworks** för Revisionskonsulterna J Hägglund. Det läser skärmen (skärmdump + sidtext), svarar på revisionsfrågor på svenska, sammanfattar risk, granskar underlag och föreslår text som kan fyllas i Senseworks-fält **efter mänskligt godkännande**.
+Webbläsartillägg för Microsoft Edge och Chrome (sidopanel) som arbetar bredvid **Senseworks** för Revisionskonsulterna J Hägglund. Det läser skärmen (skärmdump + sidtext), svarar på revisionsfrågor på svenska, sammanfattar risk, granskar underlag och föreslår text som kan fyllas i Senseworks-fält **efter mänskligt godkännande**.
 
 Tillägget **klickar, sparar, skickar, signerar, godkänner, låser eller raderar aldrig något**. Den koden finns inte.
 
@@ -11,7 +11,7 @@ Specifikation: [`CLAUDE.md`](CLAUDE.md). Avvikelser från specen: [`docs/deviati
 ## Struktur
 
 ```
-apps/extension   Chrome-tillägg (WXT + React + TypeScript, MV3 sidopanel)
+apps/extension   Webbläsartillägg för Edge/Chrome (WXT + React + TypeScript, MV3 sidopanel)
 apps/proxy       Vercel Functions (Node, region arn1): auth, Claude-anrop, verktyg, audit
 packages/shared  Gemensamma zod-scheman, säkerhetsregler (denylist), textuppdelning för kunskapsbasen
 supabase         Migreringar (schema, RLS, audit, retention), config, skript för konton
@@ -91,12 +91,29 @@ pnpm build:extension
 pnpm zip:extension
 ```
 
-Installera (utvecklarläge):
+Installera (utvecklarläge). Microsoft Edge är byråns webbläsare, men samma zip-fil fungerar i Chrome.
 
-1. Chrome → `chrome://extensions` → slå på **Utvecklarläge**.
-2. **Läs in okomprimerat** → välj `apps/extension/.output/chrome-mv3` (eller packa upp zip-filen från `apps/extension/.output/` och välj den mappen).
-3. Kontrollera att ID:t är **`ggoggikagmannfpkpmnngnnnfdhnpima`**. Det är fast via den publika nyckeln i `apps/extension/keys/extension-public.b64` och måste matcha `ALLOWED_EXTENSION_ORIGIN` i Vercel.
-4. Öppna Senseworks, klicka på tilläggsikonen och logga in i sidopanelen. Panelen är bara aktiv på `senseworks.app`.
+**Microsoft Edge**
+
+1. Packa upp zip-filen (`rkjhextension-…-chrome.zip`) till en mapp som ligger kvar, t.ex. `C:\RKJH\rkjh-chatbot`. Tillägget läses från mappen varje gång Edge startar, så flytta eller radera den inte.
+2. Gå till `edge://extensions` → slå på **Utvecklarläge** (nere till vänster).
+3. **Läs in uppackad** → välj mappen från steg 1.
+4. Kontrollera att ID:t är **`ggoggikagmannfpkpmnngnnnfdhnpima`**. Annat ID betyder att proxyn nekar anropen.
+5. Klicka på pusselbiten i verktygsfältet → ögat/fäst vid **RKJH Chatbot** så att ikonen syns.
+6. Öppna Senseworks, klicka på RKJH-ikonen och logga in i sidopanelen. Panelen är bara aktiv på `senseworks.app`.
+7. Kortkommandot **Alt+Shift+K** ger skärmdumpsåtkomst för fliken. Om det krockar med något annat, ändra det under `edge://extensions/shortcuts`. Att klicka på ikonen gör samma sak.
+8. Edge kan visa "Inaktivera tillägg i utvecklarläge" vid start. Välj **Behåll**. Varningen är förväntad för tillägg som inte kommer från Edge-butiken.
+
+Uppdatera till en ny version: packa upp den nya zip-filen över samma mapp och klicka **Läs in igen** på tillägget i `edge://extensions`. Inloggningen ligger kvar.
+
+**Google Chrome**
+
+1. `chrome://extensions` → slå på **Utvecklarläge**.
+2. **Läs in okomprimerat** → välj den uppackade mappen (eller `apps/extension/.output/chrome-mv3` om du byggt själv).
+3. Kontrollera att ID:t är **`ggoggikagmannfpkpmnngnnnfdhnpima`**.
+4. Öppna Senseworks, klicka på tilläggsikonen och logga in i sidopanelen.
+
+ID:t är fast via den publika nyckeln i `apps/extension/keys/extension-public.b64` och måste matcha `ALLOWED_EXTENSION_ORIGIN` i Vercel. Det är samma i Edge och Chrome.
 
 Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste skärmläsning) finns bara i utvecklingsbygget.
 
@@ -104,7 +121,7 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 
 - **Lägen:** Fråga · Risksammanfattning · Dokumentgranskning · Utkast. "Använd Opus" tvingar den tyngre modellen.
 - Tillägget läser skärmen **bara** när du skickar ett meddelande. Ingen bakgrundsläsning, inga andra flikar.
-- **Skärmdump kräver ett klick:** Chrome tillåter skärmdump först när du klickat på RKJH-ikonen i verktygsfältet (eller tryckt **Alt+Shift+K**) på Senseworks-fliken. Efter en omladdning av sidan behöver du klicka igen. Utan det skickas bara sidtexten, och panelen säger till.
+- **Skärmdump kräver ett klick:** Edge och Chrome tillåter skärmdump först när du klickat på RKJH-ikonen i verktygsfältet (eller tryckt **Alt+Shift+K**) på Senseworks-fliken. Efter en omladdning av sidan behöver du klicka igen. Utan det skickas bara sidtexten, och panelen säger till.
 - **Ifyllning:** modellen föreslår text, och panelen visar fält, sektion, diff och motivering. Inget skrivs förrän du klickar **"Godkänn ifyllning"**. Ifyllda fält får blå ram och etiketten "Ifyllt av RKJH Chatbot — granska innan du sparar". Ångra under "Ifyllda fält".
 - Du sparar, signerar och skickar alltid själv i Senseworks.
 - Varje bedömning avslutas med: _Underlag från RKJH Chatbot — revisorn gör den slutliga bedömningen._
