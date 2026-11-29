@@ -41,7 +41,7 @@ function Login({ onDone }: { onDone: () => void }) {
       </label>
       <label className="block text-[12px]">
         {sv.login.password}
-        <input className="mt-0.5 w-full rounded border border-gray-300 px-2 py-1.5" type="password" autoComplete="current-password" required minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="mt-0.5 w-full rounded border border-gray-300 px-2 py-1.5" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       {error && (
         <p className="text-[12px] text-red-700" role="alert">
