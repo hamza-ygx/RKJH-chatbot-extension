@@ -3,30 +3,21 @@ import { isAllowedUrl } from "@rkjh/shared";
 export default defineBackground(() => {
   const sidePanel = browser.sidePanel;
 
-  async function syncTab(tabId: number, url: string | undefined) {
-    const enabled = isAllowedUrl(url);
-    try {
-      await sidePanel.setOptions({ tabId, enabled, path: "sidepanel.html" });
-    } catch {}
+  async function init() {
+    await sidePanel.setOptions({ enabled: true, path: "sidepanel.html" }).catch(() => {});
+    await sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
   }
 
-  browser.runtime.onInstalled.addListener(async () => {
-    await sidePanel.setOptions({ enabled: false });
-    await sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-    const tabs = await browser.tabs.query({});
-    for (const t of tabs) if (t.id !== undefined) await syncTab(t.id, t.url);
-  });
+  browser.runtime.onInstalled.addListener(() => void init());
+  browser.runtime.onStartup.addListener(() => void init());
 
-  browser.runtime.onStartup.addListener(async () => {
-    await sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-  });
-
-  browser.tabs.onUpdated.addListener((tabId, info, tab) => {
-    if (info.url !== undefined || info.status === "complete") void syncTab(tabId, tab.url);
-  });
-
-  browser.tabs.onActivated.addListener(async ({ tabId }) => {
-    const tab = await browser.tabs.get(tabId).catch(() => undefined);
-    void syncTab(tabId, tab?.url);
+  browser.runtime.onMessage.addListener((msg: unknown, sender) => {
+    if (sender.id !== browser.runtime.id) return undefined;
+    const tabId = sender.tab?.id;
+    if (tabId === undefined || !isAllowedUrl(sender.tab?.url)) return undefined;
+    if (typeof msg === "object" && msg !== null && (msg as { type?: unknown }).type === "open_panel") {
+      sidePanel.open({ tabId }).catch(() => {});
+    }
+    return undefined;
   });
 });

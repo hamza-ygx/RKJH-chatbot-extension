@@ -42,6 +42,7 @@ export type State = {
   lastScreenshotUrl?: string;
   usageVersion: number;
   readOnly: boolean;
+  userName?: string;
 };
 
 let state: State = {

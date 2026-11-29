@@ -23,7 +23,7 @@ export type PageSnapshot = {
 };
 
 export type ClientToolName = "read_screen" | "scroll_page" | "read_document" | "fill_field";
-export type ServerToolName = "search_knowledge";
+export type ServerToolName = "search_knowledge" | "save_memory";
 export type ToolName = ClientToolName | ServerToolName;
 
 export const CLIENT_TOOLS: readonly ClientToolName[] = [
@@ -32,7 +32,7 @@ export const CLIENT_TOOLS: readonly ClientToolName[] = [
   "read_document",
   "fill_field",
 ];
-export const SERVER_TOOLS: readonly ServerToolName[] = ["search_knowledge"];
+export const SERVER_TOOLS: readonly ServerToolName[] = ["search_knowledge", "save_memory"];
 
 export type FillBlockReason = "not_editable" | "denylist" | "stale_ref" | "autosave_batch_disabled";
 
@@ -74,6 +74,7 @@ export type SseEvent =
         cache_write_tokens: number;
       };
     }
+  | { event: "memory"; data: { saved: string[]; rejected: number } }
   | { event: "done"; data: { stop_reason: string | null } }
   | { event: "error"; data: { code: string; message_sv: string } };
 
@@ -90,6 +91,7 @@ export type Profile = {
 
 export type MeResponse = {
   profile: Profile;
+  memoryChars: number;
   usage: { day: string; input_tokens: number; output_tokens: number; cost_sek: number };
   cap: number;
   testMode: boolean;

@@ -9,7 +9,8 @@ export type ContentRequest =
   | { type: "undo_fill"; fillId: string }
   | { type: "show_fill"; fillId: string }
   | { type: "flash"; ref: string }
-  | { type: "fetch_document"; ref: string };
+  | { type: "fetch_document"; ref: string }
+  | { type: "launcher"; visible: boolean };
 
 export type PrepareFillResult =
   | {
@@ -30,6 +31,7 @@ export type ContentResponse = {
   prepare_fill: PrepareFillResult;
   apply_fill: { ok: true } | { ok: false; reason: "stale_ref" | "not_editable" | "denylist" | "apply_failed" };
   undo_fill: { ok: boolean };
+  launcher: { ok: boolean };
   show_fill: { ok: boolean };
   flash: { ok: boolean };
   fetch_document:

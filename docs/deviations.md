@@ -24,6 +24,9 @@ Per §2.12, where current docs or platform limits contradict the spec, the docs 
 
 | 18 | §7.1 "captureVisibleTab needs host permission for the active origin" | Uses the `activeTab` grant, given when the user clicks the toolbar icon (which also opens the panel) or presses **Alt+Shift+K** (`_execute_action` command). Without it the panel sends page text only and shows a Swedish notice explaining the click | Verified in Chromium: `captureVisibleTab` fails with "Either the '<all_urls>' or 'activeTab' permission is required" with senseworks.app host permission alone. `<all_urls>` would break §3.9. `activeTab` is revoked on full page navigation, so after a reload the user clicks the icon again |
 
+| 19 | §3.9 Side panel enabled only on senseworks.app | Panel enabled on all tabs; outside Senseworks it only shows status and an "Öppna Senseworks" button. Floating launcher on Senseworks pages opens the panel | Owner request (decision 21): clicking the icon elsewhere did nothing, so users thought it was broken. No host permission was added; nothing outside senseworks.app is read |
+| 20 | — (new) | Personal user memory (`user_memory`, `memory_events`, `save_memory` server tool, `/api/memory`) | Owner request (decision 22). Snapshot frozen per conversation in `conversations.memory_snapshot` so the system prompt stays byte-identical within a conversation (caching, thinking-block check). Notes with instruction words, links, amounts, personnummer or emails are rejected; 4,000-char cap |
+
 ## Unverified from the build environment
 
 The cloud build container could not reach these, so they are untested end to end:

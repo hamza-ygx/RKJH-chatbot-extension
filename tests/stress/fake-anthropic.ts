@@ -23,6 +23,7 @@ let fallback: Script = { kind: "reply", blocks: [{ type: "text", text: "Standard
 let firstTools: unknown = null;
 let firstSystem: unknown = null;
 const lastMessagesByConv = new Map<string, unknown[]>();
+const systemByConv = new Map<string, unknown>();
 
 export function script(...s: Script[]) {
   queue.push(...s);
@@ -56,8 +57,13 @@ function validate(body: Record<string, unknown>, headers: http.IncomingHttpHeade
   if (!Array.isArray(body.system) || !(body.system as { cache_control?: unknown }[])[0]?.cache_control) v("system missing cache_control");
   if (firstTools === null) firstTools = body.tools;
   else if (!isDeepStrictEqual(firstTools, body.tools)) v("tool definitions changed between requests");
-  if (firstSystem === null) firstSystem = body.system;
-  else if (!isDeepStrictEqual(firstSystem, body.system)) v("system prompt changed between requests");
+  const sys = body.system as { text?: string }[];
+  if (firstSystem === null) firstSystem = sys?.[0];
+  else if (!isDeepStrictEqual(firstSystem, sys?.[0])) v("core system prompt changed between requests");
+  const sk = convKey(body.messages as Msg[]);
+  const prevSys = systemByConv.get(sk);
+  if (prevSys !== undefined && !isDeepStrictEqual(prevSys, body.system)) v("system blocks changed within a conversation");
+  systemByConv.set(sk, body.system);
   if (!messages?.length) return v("no messages");
   if (messages[0]!.role !== "user") v("first message not user");
 

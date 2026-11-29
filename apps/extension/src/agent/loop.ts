@@ -66,7 +66,7 @@ export async function sendMessage(text: string) {
               hideThinking();
               if (ev.data.status === "running") {
                 serverActivity = newId("s");
-                pushItem({ id: serverActivity, kind: "activity", text: sv.activity.search_knowledge, done: false });
+                pushItem({ id: serverActivity, kind: "activity", text: sv.activity[ev.data.name] ?? ev.data.name, done: false });
               } else if (serverActivity) {
                 updateItem(serverActivity, { done: true });
                 serverActivity = null;
@@ -74,6 +74,10 @@ export async function sendMessage(text: string) {
               break;
             case "tool_use":
               toolUses.push({ id: ev.data.id, name: ev.data.name, input: (ev.data.input ?? {}) as Record<string, unknown> });
+              break;
+            case "memory":
+              if (ev.data.saved.length) pushItem({ id: newId("m"), kind: "notice", text: sv.memory.saved(ev.data.saved) });
+              if (ev.data.rejected) pushItem({ id: newId("m"), kind: "notice", text: sv.memory.rejected(ev.data.rejected) });
               break;
             case "usage":
               setState((st) => ({ usageVersion: st.usageVersion + 1 }));

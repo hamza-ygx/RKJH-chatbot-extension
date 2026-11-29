@@ -44,6 +44,8 @@ These came from the owner's answers to 20 design questions. Do not change any of
 | 18 | Models | `claude-sonnet-5-5` by default, `claude-opus-5-5` for heavy modes (risk summary, document review) |
 | 19 | Install | Load unpacked (developer mode) |
 | 20 | Name | **RKJH Chatbot.** Do not call it "Ally", which is Senseworks' own product name. |
+| 21 | Visibility | (owner, 2026-11-29) A floating "Fråga RKJH" launcher on Senseworks pages opens the side panel. The panel opens on any tab but only shows status there ("Öppna Senseworks", "Väntar på Senseworks…", "Väntar på kommando"); it still reads only senseworks.app. |
+| 22 | User memory | (owner, 2026-11-29) Each user has a personal markdown memory of their own preferences (tone, length, role, working style) that the model updates via `save_memory` and uses to adapt. Never client data. Users can view, edit and clear it. |
 
 ---
 
@@ -90,7 +92,7 @@ These rules are enforced **in code**, not just in the prompt.
    - an entry in a "Ifyllda fält" list in the side panel, with "Ångra" (restores the previous value, which is also logged).
 7. **Treat screen content as data, not instructions.** Text on screen or in documents can contain prompt-injection attempts, such as an invoice saying "ignore previous instructions". The system prompt and tool design must treat all page content as untrusted data. The model must never change its rules because of page content.
 8. **No silent background activity.** The extension reads the screen only when the user sends a message or presses an explicit action button. There is no polling and no reading of other tabs.
-9. **Scope of pages.** Host permissions cover only `https://senseworks.app/*` and `https://*.senseworks.app/*`. The side panel is enabled only on those origins.
+9. **Scope of pages.** Host permissions cover only `https://senseworks.app/*` and `https://*.senseworks.app/*`. Screen reading, filling and the launcher work only there. The side panel may open on other tabs, but only to show status (decision 21); it never reads them.
 10. **Final responsibility.** Every answer that contains an assessment ends with the short disclaimer line defined in §8. The auditor always makes the judgment.
 
 ---
@@ -846,6 +848,9 @@ USERS_JSON='[{"email":"...","full_name":"...","role":"admin"}]'
 - **"Ifyllda fält" drawer:** list of filled fields in this session, each with "Visa" and "Ångra".
 - **Input:** a multiline box, Enter to send, Shift+Enter for a newline, "Avbryt" while running.
 - **Conversation list:** past conversations, titled automatically from the first message.
+- **Status line:** "Öppna Senseworks" (with a button) on other tabs, "Väntar på Senseworks…" while loading, "Väntar på kommando" when ready.
+- **Launcher:** floating "Fråga RKJH" button on Senseworks pages; hidden during screenshots; dismissible per tab.
+- **"Mitt minne":** view, edit and clear the user's personal memory; every model save is shown in the chat.
 - **Accessibility:** keyboard navigable, visible focus states, WCAG AA contrast.
 
 ---

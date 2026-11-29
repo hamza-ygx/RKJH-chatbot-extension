@@ -22,8 +22,8 @@ npm run e2e
 npm run content
 ```
 
-- `proxy`: 101 kontroller (auth, ström, verktygsloop, uppladdning, manipulation, avbrott, tak, samtidighet, fel från Anthropic, admin, kunskapsbas, gallring, last).
-- `e2e`: 45 kontroller i Chromium via sidopanelen (inloggning, skärmläsning, ifyllning godkänn/avvisa/spärr/ångra, avbryt, dokument, historik, 401, admin).
+- `proxy`: 116 kontroller (auth, ström, verktygsloop, uppladdning, manipulation, avbrott, tak, samtidighet, fel från Anthropic, admin, kunskapsbas, gallring, last, personligt minne).
+- `e2e`: 57 kontroller i Chromium via sidopanelen (inloggning, statusrad, flytande knapp, minne, skärmläsning, ifyllning godkänn/avvisa/spärr/ångra, avbryt, dokument, historik, 401, admin).
 - `content`: 27 kontroller (stor DOM, tak, iframes, editorer, spärrlista, kantfall).
 
 `e2e` bygger tillägget mot de lokala portarna. Bygg om med riktiga värden innan installation.

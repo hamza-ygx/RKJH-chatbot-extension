@@ -8,7 +8,9 @@ import { config } from "../../src/config";
 import { sv } from "../../src/i18n/sv";
 import { AdminView } from "../../src/ui/Admin";
 import { ChatView, Composer } from "../../src/ui/Chat";
+import { MemoryView } from "../../src/ui/Memory";
 import { ConversationList, DebugView, FilledDrawer, Header, ModeBar, TestBanner, type View } from "../../src/ui/Panels";
+import { StatusBar } from "../../src/ui/Status";
 
 function Login({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
@@ -86,6 +88,7 @@ export default function App() {
     api<MeResponse>("/api/me").then(
       (r) => {
         setMe(r);
+        setState({ userName: r.profile.full_name });
         setMeError(null);
       },
       (e: { messageSv?: string }) => setMeError(e.messageSv ?? sv.errors.generic),
@@ -110,12 +113,14 @@ export default function App() {
           {view === "chat" && (
             <>
               <ModeBar />
+              <StatusBar />
               <ChatView />
               <Composer />
             </>
           )}
           {view === "conversations" && <ConversationList onOpen={() => setView("chat")} />}
           {view === "filled" && <FilledDrawer />}
+          {view === "memory" && <MemoryView />}
           {view === "admin" && me?.profile.role === "admin" && <AdminView selfId={me.profile.id} />}
           {view === "debug" && config.isDev && <DebugView />}
         </>

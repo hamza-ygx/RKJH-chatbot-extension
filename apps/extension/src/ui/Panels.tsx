@@ -15,7 +15,7 @@ export function TestBanner() {
   );
 }
 
-export type View = "chat" | "conversations" | "filled" | "admin" | "debug";
+export type View = "chat" | "conversations" | "filled" | "memory" | "admin" | "debug";
 
 export function Header({
   me,
@@ -75,6 +75,7 @@ export function Header({
         </button>
         {tab("conversations", sv.header.conversations)}
         {tab("filled", `${sv.header.filled}${filledCount ? ` (${filledCount})` : ""}`)}
+        {tab("memory", sv.header.memory)}
         {me?.profile.role === "admin" && tab("admin", sv.header.admin)}
         {showDebug && tab("debug", sv.header.debug)}
       </nav>

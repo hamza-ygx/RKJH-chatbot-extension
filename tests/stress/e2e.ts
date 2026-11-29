@@ -89,9 +89,12 @@ async function main() {
   panel.on("pageerror", (e) => consoleErrors.push(String(e)));
   const patchTabs = () =>
     panel!.evaluate(async (tabId) => {
-      const tab = await chrome.tabs.get(tabId);
       const orig = chrome.tabs.query.bind(chrome.tabs);
-      (chrome.tabs as any).query = async (q: chrome.tabs.QueryInfo) => (q.active && q.currentWindow ? [tab] : orig(q));
+      (window as any).__rkjhTabId = tabId;
+      (chrome.tabs as any).query = async (q: chrome.tabs.QueryInfo) => {
+        if (q.active && q.currentWindow) return [await chrome.tabs.get((window as any).__rkjhTabId)];
+        return orig(q);
+      };
     }, senseTabId);
   await panel.waitForLoadState("domcontentloaded");
   await patchTabs();
@@ -111,6 +114,28 @@ async function main() {
   await panel.getByRole("button", { name: "Logga in" }).click();
   await panel.getByText("u1", { exact: true }).waitFor({ timeout: 5000 });
   check("E1 login shows name, test banner and usage meter", (await panel.getByText("TESTLÄGE").count()) === 1 && (await panel.getByText(/Idag: .* tokens/).count()) === 1);
+  await panel.getByText("Hej u1! Väntar på kommando.").waitFor({ timeout: 5000 }).then(() => check("E14 greeting by name", true), () => check("E14 greeting by name", false));
+  await panel.getByRole("status").getByText("Väntar på kommando").waitFor({ timeout: 8000 }).then(() => check("E14 status 'Väntar på kommando' on Senseworks tab", true), () => check("E14 status 'Väntar på kommando' on Senseworks tab", false));
+  check("E14 on-page launcher 'Fråga RKJH' injected on Senseworks", (await sense.locator("#rkjh-launcher-host").count()) === 1);
+  const blankTabId: number = await sw.evaluate(async () => (await chrome.tabs.create({ url: "about:blank", active: false })).id!);
+  await panel.evaluate((id) => ((window as any).__rkjhTabId = id), blankTabId);
+  const extraTab: number = await sw.evaluate(async () => (await chrome.tabs.create({ url: "about:blank", active: false })).id!);
+  await panel.getByRole("button", { name: "Öppna Senseworks" }).waitFor({ timeout: 8000 }).then(() => check("E14 status 'Öppna Senseworks' + button on non-Senseworks tab", true), () => check("E14 status 'Öppna Senseworks' + button on non-Senseworks tab", false));
+  await panel.evaluate((id) => ((window as any).__rkjhTabId = id), senseTabId);
+  await sw.evaluate(async (ids) => {
+    await chrome.tabs.remove(ids);
+    const t = await chrome.tabs.create({ url: "about:blank", active: false });
+    await chrome.tabs.remove(t.id!);
+  }, [blankTabId, extraTab]);
+  await panel.getByRole("status").getByText("Väntar på kommando").waitFor({ timeout: 8000 }).then(() => check("E14 status back to ready after switching back", true), () => check("E14 status back to ready after switching back", false));
+  const panelEnabledElsewhere = await sw.evaluate(async () => {
+    const t = await chrome.tabs.create({ url: "data:text/html,x", active: false });
+    await new Promise((r) => setTimeout(r, 300));
+    const o = await chrome.sidePanel.getOptions({ tabId: t.id! });
+    await chrome.tabs.remove(t.id!);
+    return o.enabled !== false;
+  });
+  check("E14 side panel available on other tabs (status only)", panelEnabledElsewhere);
 
   // E2 plain chat with markdown, citation chip, table, image + link injection
   script({
@@ -135,8 +160,10 @@ async function main() {
   const e3txt = lastToolResultText(e3);
   check("E3 read_screen result has snapshot table data", e3txt.includes("Nettoomsättning") && e3txt.includes("12 450 000"));
   check("E3 without activeTab grant: text-only result says screenshot missing", !e3txt.includes('"type":"image"') && e3txt.includes("Skärmdump kunde inte tas"));
-  check("E3 panel shows Swedish notice on how to grant screenshot access", (await panel.getByText(/Skärmdump saknas: Chrome kräver/).count()) === 1);
+  check("E3 panel shows Swedish notice on how to grant screenshot access", (await panel.getByText(/Skärmdump saknas: webbläsaren kräver/).count()) === 1);
   check("E3 activity line shown", (await panel.getByText("Läser skärmen…").count()) >= 1);
+  check("E14 launcher excluded from snapshot", !e3txt.includes("Fråga RKJH"));
+  check("E14 launcher visible again after read_screen", (await sense.locator("#rkjh-launcher-host").evaluate((e) => (e as HTMLElement).style.visibility)) !== "hidden");
   const cap = (await pool.query("select sha256, storage_path from screen_captures order by created_at desc limit 1")).rows[0];
   check("E3 screen_captures row logged (snapshot only, no media)", cap !== undefined && cap.sha256 === "", cap);
   await panel.getByRole("button", { name: /Skärm: Väsentlighet › Nettoomsättning/ }).click();
@@ -245,6 +272,28 @@ async function main() {
   const e9 = lastToolResultText(recorded.at(-1)!.body as any);
   check("E9 PDF fetched same-origin, uploaded and sent as document block", e9.includes('"type":"document"') && e9.includes("application/pdf") && e9.includes("UNDERLAG"));
   check("E9 document_reads logged", (await pool.query("select count(*)::int n from document_reads where mime='application/pdf'")).rows[0].n === 1);
+
+  // E15 memory
+  script(
+    { kind: "reply", blocks: [{ type: "tool_use", name: "save_memory", input: { notes: ["Vill ha korta svar i punktform"] } }] },
+    { kind: "reply", blocks: [{ type: "text", text: "Noterat, jag håller det kort." }] },
+  );
+  await send("E15: svara alltid kort, i punktform");
+  await panel.getByText("Noterat, jag håller det kort.").waitFor({ timeout: 10_000 });
+  await idle();
+  check("E15 memory save shown in chat", (await panel.getByText("Sparat i ditt minne: Vill ha korta svar i punktform").count()) === 1);
+  await panel.getByRole("button", { name: "Mitt minne" }).click();
+  await panel.getByText("Vill ha korta svar i punktform").first().waitFor({ timeout: 5000 });
+  check("E15 memory view shows saved preference", (await panel.locator("textarea").inputValue()).includes("Vill ha korta svar i punktform"));
+  await panel.locator("textarea").fill("- Vill ha korta svar i punktform\n- Kallas Ettan");
+  await panel.getByRole("button", { name: "Spara" }).click();
+  await panel.getByText("Sparat.").waitFor({ timeout: 5000 });
+  check("E15 memory edited by user", (await pool.query("select content from user_memory where user_id=$1", [u1!.id])).rows[0]?.content.includes("Kallas Ettan"));
+  panel.once("dialog", (d) => void d.accept());
+  await panel.getByRole("button", { name: "Rensa minnet" }).click();
+  await panel.getByText("Inget sparat ännu").waitFor({ timeout: 5000 });
+  check("E15 memory cleared by user", (await pool.query("select content from user_memory where user_id=$1", [u1!.id])).rows[0]?.content === "");
+  await panel.getByRole("button", { name: "Mitt minne" }).click();
 
   // E10 conversation list + reopen
   await panel.getByRole("button", { name: "Konversationer" }).click();

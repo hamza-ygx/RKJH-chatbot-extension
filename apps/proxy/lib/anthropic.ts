@@ -20,13 +20,17 @@ export function buildParams(opts: {
   maxTokens: number;
   messages: Anthropic.Beta.BetaMessageParam[];
   noTools?: boolean;
+  userBlock?: string | null;
 }): Anthropic.Beta.MessageCreateParamsStreaming {
   const betas = [...BETAS];
   const params: Anthropic.Beta.MessageCreateParamsStreaming = {
     model: opts.model,
     max_tokens: opts.maxTokens,
     stream: true,
-    system: [{ type: "text", text: systemPrompt(), cache_control: { type: "ephemeral" } }],
+    system: [
+      { type: "text", text: systemPrompt(), cache_control: { type: "ephemeral" } },
+      ...(opts.userBlock ? [{ type: "text" as const, text: opts.userBlock }] : []),
+    ],
     tools: toolDefinitions(),
     tool_choice: opts.noTools ? { type: "none" } : { type: "auto" },
     thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },

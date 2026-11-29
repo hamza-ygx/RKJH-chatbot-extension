@@ -66,6 +66,7 @@ export async function startStack() {
     "/api/admin/users": "admin/users",
     "/api/admin/kb-upload": "admin/kb-upload",
     "/api/cron/retention": "cron/retention",
+    "/api/memory": "memory",
   };
   const handlers: Record<string, { fetch: (r: Request) => Promise<Response> }> = {};
   for (const [p, f] of Object.entries(routes)) handlers[p] = (await import(`${REPO}/apps/proxy/api/${f}.ts`)).default;

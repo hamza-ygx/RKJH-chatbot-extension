@@ -23,6 +23,7 @@ import {
 } from "../lib/history.js";
 import { corsHeaders, readJson, route } from "../lib/http.js";
 import { searchKnowledge } from "../lib/kb.js";
+import { getMemory, saveNotes, userBlock } from "../lib/memory.js";
 import { modeAddendum } from "../lib/prompts/modes.sv.js";
 import { enforceCap, enforceRateLimit } from "../lib/ratelimit.js";
 import { selectModel, type Usage } from "../lib/routing.js";
@@ -36,6 +37,7 @@ type Conversation = {
   turns_since_user: number;
   pending_server_results: Anthropic.Beta.BetaToolResultBlockParam[] | null;
   image_count: number;
+  memory_snapshot: string | null;
 };
 
 type ToolResultBlock = Anthropic.Beta.BetaToolResultBlockParam;
@@ -130,7 +132,7 @@ async function unlock(conversationId: string) {
 }
 
 async function getOrCreateConversation(auth: AuthContext, body: ChatRequest): Promise<Conversation> {
-  const cols = "id, user_id, turns_since_user, pending_server_results, image_count";
+  const cols = "id, user_id, turns_since_user, pending_server_results, image_count, memory_snapshot";
   if (body.conversationId) {
     const { data, error } = await db().from("conversations").select(cols).eq("id", body.conversationId).maybeSingle();
     if (error) throw new Error(`load conversation: ${error.message}`);
@@ -141,7 +143,13 @@ async function getOrCreateConversation(auth: AuthContext, body: ChatRequest): Pr
   const title = body.input.text.replace(/\s+/g, " ").trim().slice(0, 80);
   const res = await db()
     .from("conversations")
-    .insert({ user_id: auth.userId, title, senseworks_url: body.senseworksUrl ?? null, test_data_only: true })
+    .insert({
+      user_id: auth.userId,
+      title,
+      senseworks_url: body.senseworksUrl ?? null,
+      test_data_only: true,
+      memory_snapshot: userBlock(auth.profile.full_name, auth.profile.role, (await getMemory(auth.userId)).content),
+    })
     .select(cols)
     .single();
   return must(res, "create conversation") as Conversation;
@@ -361,7 +369,7 @@ async function runLoop(ctx: {
     await enforceCap(auth.userId, auth.profile.daily_token_cap);
     const rows = await loadRows(conv.id);
     const messages = await buildMessages(rows, auth.userId, conv.id, media);
-    const params = buildParams({ model, maxTokens, messages, noTools: serverRounds >= env.maxServerToolRounds });
+    const params = buildParams({ model, maxTokens, messages, noTools: serverRounds >= env.maxServerToolRounds, userBlock: conv.memory_snapshot });
     const started = Date.now();
     const stream = anthropic().beta.messages.stream(params, { signal });
     for await (const ev of stream) {
@@ -412,9 +420,19 @@ async function runLoop(ctx: {
     for (const block of final.content) {
       if (block.type !== "tool_use") continue;
       if (isServerTool(block.name)) {
-        send({ event: "server_tool", data: { name: "search_knowledge", status: "running" } });
-        const { isError, result } = await searchKnowledge(block.input);
-        send({ event: "server_tool", data: { name: "search_knowledge", status: isError ? "error" : "done" } });
+        const name = block.name as "search_knowledge" | "save_memory";
+        send({ event: "server_tool", data: { name, status: "running" } });
+        let isError: boolean;
+        let result: unknown;
+        if (name === "save_memory") {
+          const r = await saveNotes(auth.userId, conv.id, block.input);
+          isError = r.isError;
+          result = r.result;
+          if (r.saved.length || r.rejected) send({ event: "memory", data: { saved: r.saved, rejected: r.rejected } });
+        } else {
+          ({ isError, result } = await searchKnowledge(block.input));
+        }
+        send({ event: "server_tool", data: { name, status: isError ? "error" : "done" } });
         serverResults.push({
           type: "tool_result",
           tool_use_id: block.id,

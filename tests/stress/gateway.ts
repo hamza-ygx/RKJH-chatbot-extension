@@ -201,8 +201,13 @@ async function rest(req: http.IncomingMessage, res: http.ServerResponse, url: UR
           return (t === "jsonb" || t === "json") && v !== null ? JSON.stringify(v) : v;
         });
         const ph = keys.map((k, i) => `$${i + 1}::${types.get(k) === "_uuid" ? "uuid[]" : types.get(k) ?? "text"}`);
+        const onConflict = url.searchParams.get("on_conflict");
+        const merge = prefer.includes("resolution=merge-duplicates") && onConflict;
+        const upsert = merge
+          ? ` on conflict (${onConflict!.split(",").map((c) => ident(c.trim())).join(", ")}) do update set ${keys.map((k) => `${ident(k)} = excluded.${ident(k)}`).join(", ")}`
+          : "";
         const r = await client.query(
-          `insert into public.${ident(table)} (${keys.map(ident).join(", ")}) values (${ph.join(", ")}) returning ${cols}`,
+          `insert into public.${ident(table)} (${keys.map(ident).join(", ")}) values (${ph.join(", ")})${upsert} returning ${cols}`,
           vals,
         );
         rows.push(...r.rows);

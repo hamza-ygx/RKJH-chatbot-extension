@@ -2,6 +2,7 @@ import { MAX_DOCUMENT_BYTES } from "@rkjh/shared";
 import { computeFinalValue, currentValue, flashElement, markFilled, showFill, undoFill, writeValue } from "../src/fill/apply";
 import { fillability } from "../src/fill/safety";
 import type { ContentRequest, ContentResponse } from "../src/messages";
+import { mountLauncher, setLauncherVisible } from "../src/screen/launcher";
 import { accessibleName, DOC_HREF_RE, getSnapshotId, isDocumentRef, resolveRef, takeSnapshot } from "../src/screen/snapshot";
 
 export default defineContentScript({
@@ -9,6 +10,7 @@ export default defineContentScript({
   runAt: "document_idle",
   main() {
     const ownPrefix = browser.runtime.getURL("");
+    mountLauncher();
 
     browser.runtime.onMessage.addListener((raw: unknown, sender) => {
       if (sender.id !== browser.runtime.id) return undefined;
@@ -49,6 +51,10 @@ async function handle(msg: ContentRequest): Promise<ContentResponse[keyof Conten
     }
     case "fetch_document":
       return fetchDocument(msg.ref);
+    case "launcher":
+      setLauncherVisible(msg.visible === true);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return { ok: true };
     default:
       return { ok: false, error: "unknown" } as never;
   }

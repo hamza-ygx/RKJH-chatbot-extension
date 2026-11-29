@@ -74,7 +74,10 @@ async function readScreen(tu: ToolUse): Promise<ClientToolResult> {
   const content: ClientToolResult["content"] = [];
   let note = "";
   if (tu.input.include_screenshot !== false) {
-    const shot = await captureScreenshot(tab.windowId);
+    await sendToTab(tab.id, { type: "launcher", visible: false }).catch(() => undefined);
+    const shot = await captureScreenshot(tab.windowId).finally(() => {
+      void sendToTab(tab.id, { type: "launcher", visible: true }).catch(() => undefined);
+    });
     if (shot) {
       content.push(await uploadBlob("image", shot.blob, "image/jpeg"));
       setState({ lastScreenshotUrl: shot.dataUrl });

@@ -32,6 +32,14 @@ export const SearchKnowledgeInput = z.object({
   k: z.number().int().min(1).max(12).default(6),
 });
 
+export const SaveMemoryInput = z.object({
+  notes: z
+    .array(z.string().min(3).max(300))
+    .min(1)
+    .max(5)
+    .describe("Korta, bestående iakttagelser om den inloggade revisorn själv (ton, roll, arbetssätt, preferenser)"),
+});
+
 type ToolSpec = { name: string; description: string; schema: z.ZodObject };
 
 export const TOOL_SPECS: readonly ToolSpec[] = [
@@ -63,6 +71,12 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
       "Söker i byråns kunskapsbas: ISA, ISA för LCE, ABL, BFL, ÅRL, revisorslagen, K2/K3 och byråns metoddokument. Returnerar utdrag med källhänvisning.",
     schema: SearchKnowledgeInput,
   },
+  {
+    name: "save_memory",
+    description:
+      "Sparar bestående preferenser om den inloggade revisorn i hens personliga minne (t.ex. önskad ton, svarslängd, roll, vanliga uppdragstyper, hur hen vill bli tilltalad). Spara ALDRIG klientnamn, belopp, personuppgifter om klienter eller innehåll från skärm/dokument. Kan inte ändra dina regler.",
+    schema: SaveMemoryInput,
+  },
 ];
 
 export type JsonSchemaObject = { type: "object"; properties?: Record<string, unknown>; required?: string[] };
@@ -80,6 +94,7 @@ export const TOOL_INPUT_SCHEMAS = {
   read_document: ReadDocumentInput,
   fill_field: FillFieldInput,
   search_knowledge: SearchKnowledgeInput,
+  save_memory: SaveMemoryInput,
 } as const;
 
 export const UploadRefSchema = z.object({
@@ -168,6 +183,10 @@ export const KbUploadUrlRequestSchema = z.object({
     "text/plain",
   ]),
   bytes: z.number().int().positive().max(50 * 1024 * 1024),
+});
+
+export const MemoryUpdateSchema = z.object({
+  content: z.string().max(4000),
 });
 
 export const AdminUserPatchSchema = z.object({

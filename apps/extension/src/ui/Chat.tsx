@@ -40,6 +40,7 @@ function Item({ item }: { item: ChatItem }) {
 export function ChatView() {
   const items = useStore((s) => s.items);
   const fills = useStore((s) => s.pendingFills);
+  const userName = useStore((s) => s.userName?.split(" ")[0]);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -48,9 +49,10 @@ export function ChatView() {
   return (
     <div className="flex-1 space-y-2 overflow-y-auto px-3 py-2" aria-live="polite">
       {items.length === 0 && (
-        <p className="pt-6 text-center text-[12px] text-gray-500">
-          Ställ en fråga om det som visas i Senseworks, eller välj ett läge ovan.
-        </p>
+        <div className="pt-6 text-center">
+          <p className="text-[14px] font-semibold text-accent">{sv.greeting(userName ?? "")}</p>
+          <p className="mt-1 text-[12px] text-gray-500">{sv.greetingHint}</p>
+        </div>
       )}
       {items.map((i) => (
         <Item key={i.id} item={i} />

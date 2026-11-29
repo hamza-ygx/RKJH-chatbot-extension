@@ -34,7 +34,7 @@ pnpm typecheck
 ## 1. Supabase
 
 1. Skapa projektet i EU-region.
-2. Kör migreringarna i ordning, antingen med Supabase CLI eller i SQL-editorn: `supabase/migrations/0001_init.sql` … `0006_hardening.sql`.
+2. Kör migreringarna i ordning, antingen med Supabase CLI eller i SQL-editorn: `supabase/migrations/0001_init.sql` … `0007_user_memory.sql`.
    ```bash
    supabase link --project-ref <ref>
    ```
@@ -119,6 +119,8 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 
 ## Använda
 
+- **Öppna:** klicka på den blå knappen **"Fråga RKJH"** nere till höger på Senseworks-sidor, eller på RKJH-ikonen i verktygsfältet. Statusraden visar "Öppna Senseworks", "Väntar på Senseworks…" eller "Väntar på kommando".
+- **Mitt minne:** RKJH Chatbot kommer ihåg dina egna preferenser (t.ex. "svara kortare", "jag jobbar mest med K2-bolag") och anpassar sig över tid. Du ser, ändrar och rensar det under fliken **Mitt minne**. Det sparar aldrig klientuppgifter. Ändringar gäller från nästa nya konversation.
 - **Lägen:** Fråga · Risksammanfattning · Dokumentgranskning · Utkast. "Använd Opus" tvingar den tyngre modellen.
 - Tillägget läser skärmen **bara** när du skickar ett meddelande. Ingen bakgrundsläsning, inga andra flikar.
 - **Skärmdump kräver ett klick:** Edge och Chrome tillåter skärmdump först när du klickat på RKJH-ikonen i verktygsfältet (eller tryckt **Alt+Shift+K**) på Senseworks-fliken. Efter en omladdning av sidan behöver du klicka igen. Utan det skickas bara sidtexten, och panelen säger till.
@@ -148,4 +150,4 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 | 8 Härdning | Runbook, testsida för prompt injection, retention, admin-vy klara. Ägarens granskning återstår |
 | 9 Pilot | Ej påbörjad |
 
-Stresstester (`tests/stress/`, se README där): proxy 101/101, tillägg i Chromium 45/45, innehållsskript 27/27, chunker-fuzz 9 000 dokument utan fel. Körs mot lokal Postgres och skriptade ersättare för Supabase och Anthropic, inte mot riktiga tjänster.
+Stresstester (`tests/stress/`, se README där): proxy 116/116, tillägg i Chromium 57/57, innehållsskript 27/27, chunker-fuzz 9 000 dokument utan fel. Körs mot lokal Postgres och skriptade ersättare för Supabase och Anthropic, inte mot riktiga tjänster.
