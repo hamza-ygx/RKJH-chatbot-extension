@@ -56,7 +56,7 @@ pnpm typecheck
 3. `vercel.json` sätter region `arn1`, `maxDuration` 300 s för `/api/chat` och en daglig cron för retention.
 4. Deploya. Testa:
    ```bash
-   curl -i https://<proxy>/api/me
+   curl -i https://rkjh-chatbot-proxy.vercel.app/api/me
    ```
    Det ska ge `401`. Med en giltig JWT (logga in i tillägget, eller hämta en token via Supabase) ska `/api/chat` strömma ett svar på svenska.
 
