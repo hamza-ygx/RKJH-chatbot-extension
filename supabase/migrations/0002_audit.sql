@@ -91,6 +91,7 @@ create table public.retention_runs (
 create or replace function public.audit_block_mutation()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   if coalesce(current_setting('rkjh.allow_audit_mutation', true), '') = 'on' then

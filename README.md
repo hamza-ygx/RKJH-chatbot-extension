@@ -34,7 +34,7 @@ pnpm typecheck
 ## 1. Supabase
 
 1. Skapa projektet i EU-region.
-2. Kör migreringarna i ordning, antingen med Supabase CLI eller i SQL-editorn: `supabase/migrations/0001_init.sql` … `0005_retention.sql`.
+2. Kör migreringarna i ordning, antingen med Supabase CLI eller i SQL-editorn: `supabase/migrations/0001_init.sql` … `0006_hardening.sql`.
    ```bash
    supabase link --project-ref <ref>
    ```
@@ -121,7 +121,7 @@ Utveckling med automatisk omladdning: `pnpm dev:extension`. Debug-vyn (senaste s
 | Fas | Status |
 |---|---|
 | 0 Recon | Väntar på ägaren: `docs/senseworks-recon.md` (skript och checklista klara) |
-| 1 Infrastruktur | Kod klar. Migreringar och RLS verifierade lokalt. Supabase/Vercel ej skapade |
+| 1 Infrastruktur | Supabase `rkjh-chatbot` (eu-north-1, ref `ntdfrovxecrdetunmlcp`) med migreringar 0001–0006. Vercel `rkjh-chatbot-proxy` (team RKJH) kopplat till repot. Hemligheter och konton återstår |
 | 2 Proxy | Kod klar. Kräver nycklar för första live-test |
 | 3 Tillägg | Klar, bygger. Sidopanel bara på senseworks.app (verifierat i Chromium) |
 | 4 Skärmläsning | Klar. Verifierad mot lokal Senseworks-attrapp |
